@@ -1,0 +1,34 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+    <p>
+        Foydalanuvchining <strong>DM ID</strong>, Django ID yoki username qiymatini kiriting.
+        Ruxsat berilgandan keyin uning tasdiqlangan anketalari hammaga ko'rinadi.
+    </p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <fieldset class="module aligned">
+            <div class="form-row">
+                {{ form.identifier.errors }}
+                {{ form.identifier.label_tag }}
+                {{ form.identifier }}
+                {% if form.identifier.help_text %}
+                    <div class="help">{{ form.identifier.help_text }}</div>
+                {% endif %}
+            </div>
+        </fieldset>
+
+        <div class="submit-row">
+            <button type="submit" class="default" name="permission_action" value="grant">
+                Ruxsat berish
+            </button>
+            <button type="submit" name="permission_action" value="revoke">
+                Ruxsatni olib tashlash
+            </button>
+            <a class="button cancel-link" href="{{ changelist_url }}">Orqaga</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

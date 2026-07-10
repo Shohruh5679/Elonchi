@@ -1,0 +1,58 @@
+{% load static %}
+<article class="classic-ad-card {% if ad.premium_active %}is-premium{% endif %}">
+    {% if ad.premium_active %}
+        <div class="corner-ribbon">PREMIUM</div>
+    {% endif %}
+
+    <h2 class="classic-card-title">{{ ad.first_name }}{% if ad.last_name %} {{ ad.last_name|slice:":1" }}.{% endif %}</h2>
+
+    <div class="classic-card-main">
+        <a class="classic-card-photo" href="{{ ad.get_absolute_url }}">
+            {% with image=ad.main_image %}
+                {% if image %}
+                    <img src="{{ image.image.url }}" alt="{{ ad.title }}">
+                {% else %}
+                    <img src="{% static 'img/placeholder.svg' %}" alt="{{ ad.title }}">
+                {% endif %}
+            {% endwith %}
+            <span class="photo-count">Foto {{ ad.images.count }}</span>
+        </a>
+
+        <div class="classic-card-info">
+            <div class="info-line phone-line">
+                <span class="info-icon phone-icon"></span>
+                {% if user.is_authenticated %}
+                    <strong>{{ ad.phone }}</strong>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}?next={{ request.path }}">Login qiling</a>
+                {% endif %}
+            </div>
+            <div class="info-line"><span class="info-arrow"></span><span>Yosh:</span><strong>{{ ad.age|default:"-" }}</strong></div>
+            <div class="info-line"><span class="info-arrow"></span><span>Bo'yi:</span><strong>{{ ad.height }}</strong></div>
+            <div class="info-line"><span class="info-arrow"></span><span>Vazni:</span><strong>{{ ad.weight }}</strong></div>
+            <div class="info-line"><span class="info-arrow"></span><span>Ko'krak:</span><strong>{{ ad.bust_size|default:"-" }}</strong></div>
+            <div class="info-line"><span class="info-arrow"></span><span>1 soat:</span><strong>{% if ad.hourly_price %}{{ ad.hourly_price }}{% else %}Kelishiladi{% endif %}</strong></div>
+            <div class="info-line"><span class="info-arrow"></span><span>Tun:</span><strong>{% if ad.night_price %}{{ ad.night_price }}{% else %}Kelishiladi{% endif %}</strong></div>
+            <div class="info-line"><span class="{% if ad.service_at_my_place %}check-mark{% else %}cross-mark{% endif %}"></span><span>Menda</span></div>
+            <div class="info-line"><span class="{% if ad.service_outcall %}check-mark{% else %}cross-mark{% endif %}"></span><span>Chiqish</span></div>
+            <div class="info-line location-line"><span class="pin-mark"></span><a href="{% url 'advertisements:search' %}?region={{ ad.region }}">{{ ad.region }}, {{ ad.city }}</a></div>
+        </div>
+    </div>
+
+    <div class="classic-card-footer">
+        <button class="comment-pill js-like {% if ad.pk in liked_ids %}active{% endif %}"
+                data-url="{% url 'interactions:toggle_like' ad.pk %}"
+                data-count-target="#like-count-{{ ad.pk }}"
+                title="Like">
+            Like <span id="like-count-{{ ad.pk }}">{{ ad.likes_count }}</span>
+        </button>
+        <button class="comment-pill js-favorite {% if ad.pk in favorite_ids %}active{% endif %}"
+                data-url="{% url 'interactions:toggle_favorite' ad.pk %}"
+                data-count-target="#favorite-count-{{ ad.pk }}"
+                title="Favorit">
+            Fav <span id="favorite-count-{{ ad.pk }}">{{ ad.favorites_count }}</span>
+        </button>
+        <span class="comment-pill">View {{ ad.views_count }}</span>
+        <a class="classic-detail-btn" href="{{ ad.get_absolute_url }}">Batafsil...</a>
+    </div>
+</article>

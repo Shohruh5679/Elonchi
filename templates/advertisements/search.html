@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Qidiruv · Dark Marketplace{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Qidiruv</h1>
+    <form method="get" class="filter-grid">
+        <label>Qidiruv <input type="search" name="q" value="{{ request.GET.q }}"></label>
+        <label>Viloyat <input name="region" value="{{ request.GET.region }}"></label>
+        <label>Shahar <input name="city" value="{{ request.GET.city }}"></label>
+        <label>Min yosh <input type="number" name="min_age" value="{{ request.GET.min_age }}"></label>
+        <label>Max yosh <input type="number" name="max_age" value="{{ request.GET.max_age }}"></label>
+        <label>Min narx <input type="number" name="min_price" value="{{ request.GET.min_price }}"></label>
+        <label>Max narx <input type="number" name="max_price" value="{{ request.GET.max_price }}"></label>
+        <label>Min bo'y <input type="number" name="min_height" value="{{ request.GET.min_height }}"></label>
+        <label>Max bo'y <input type="number" name="max_height" value="{{ request.GET.max_height }}"></label>
+        <label>Min vazn <input type="number" name="min_weight" value="{{ request.GET.min_weight }}"></label>
+        <label>Max vazn <input type="number" name="max_weight" value="{{ request.GET.max_weight }}"></label>
+        <label>Kategoriya {{ filter.form.category }}</label>
+        <label>Premium {{ filter.form.premium }}</label>
+        <label>Tasdiqlangan {{ filter.form.verified }}</label>
+        <label>Saralash {{ filter.form.ordering }}</label>
+        <button class="btn primary" type="submit">Filtrlash</button>
+    </form>
+</section>
+
+<section class="grid-list">
+    {% for ad in ads %}
+        {% include "advertisements/_card.html" %}
+    {% empty %}
+        <div class="empty-state compact">
+            <h2>Natija topilmadi</h2>
+            <p>Filtrlarni biroz yumshatib ko'ring.</p>
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}

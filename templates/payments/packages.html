@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Premium paketlar{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Premium paketlar</h1>
+    <p class="muted">Premium faqat admin orqali aktiv qilinadi. To'lovni admin bilan kelishasiz, admin tasdiqlagandan keyin anketa yuqoriroqda chiqadi.</p>
+    {% if is_payment_admin %}
+        <div class="split-actions">
+            <a class="btn ghost" href="{% url 'admin:payments_premiumpackage_changelist' %}">Tariflarni admin panelda o'zgartirish</a>
+            <a class="btn ghost" href="{% url 'admin:payments_premiumorder_changelist' %}">Premium buyurtmalar</a>
+        </div>
+    {% endif %}
+    <div class="package-grid">
+        {% for package in packages %}
+            <article class="package-card">
+                <span class="badge premium">{{ package.days }} kun</span>
+                <h2>{{ package.name }}</h2>
+                <p class="muted">Feed va qidiruvda ustuvor ko'rinish.</p>
+                <strong>{{ package.formatted_price }} so'm</strong>
+                <span class="muted">Kuniga o'rtacha {{ package.formatted_daily_average_price }} so'm</span>
+            </article>
+        {% empty %}
+            <p class="muted">Premium paketlar hali sozlanmagan.</p>
+        {% endfor %}
+    </div>
+</section>
+
+{% if is_payment_admin %}
+    <section class="panel narrow">
+        <h2>Admin orqali premium berish</h2>
+        <form method="post" action="{% url 'payments:activate' %}" class="stack-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn primary" type="submit">To'lovni saqlash</button>
+        </form>
+    </section>
+{% else %}
+    <section class="panel narrow">
+        <h2>To'lov admin orqali</h2>
+        <p class="muted">Premium qilish uchun admin bilan Telegram orqali bog'laning. Admin to'lovni qabul qilib, anketangizni premiumga o'tkazadi.</p>
+        {% if admin_telegram_link %}
+            <a class="btn primary" href="{{ admin_telegram_link }}" target="_blank" rel="noopener">Admin bilan bog'lanish</a>
+        {% else %}
+            <p class="muted">Admin Telegram username `.env` ichida ADMIN_TELEGRAM_USERNAME orqali sozlanadi.</p>
+        {% endif %}
+    </section>
+{% endif %}
+
+<section class="panel">
+    <h2>Mening premium buyurtmalarim</h2>
+    <div class="table-list">
+        {% for order in orders %}
+            <article>
+                <div>
+                    <strong>{{ order.order_code }}</strong>
+                    <span class="muted">{{ order.advertisement.title }} · {{ order.package.name }} · {{ order.get_status_display }}</span>
+                </div>
+                <a class="btn ghost" href="{% url 'payments:order_detail' order.order_code %}">Ko'rish</a>
+            </article>
+        {% empty %}
+            <p class="muted">Hali premium buyurtma yo'q.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

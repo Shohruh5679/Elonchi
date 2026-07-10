@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Favoritlar{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Favoritlar</h1>
+    <div class="grid-list">
+        {% for favorite in favorites %}
+            {% with ad=favorite.advertisement %}
+                {% include "advertisements/_card.html" %}
+            {% endwith %}
+        {% empty %}
+            <p class="muted">Favoritlar hali yo'q.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

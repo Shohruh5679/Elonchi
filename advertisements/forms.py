@@ -1,0 +1,90 @@
+from django import forms
+
+from .models import Advertisement, AdvertisementImage, Report, validate_ad_image
+
+
+class AdvertisementForm(forms.ModelForm):
+    terms = forms.BooleanField(label="Foydalanish shartlariga roziman")
+
+    class Meta:
+        model = Advertisement
+        fields = [
+            "first_name",
+            "last_name",
+            "age",
+            "birth_date",
+            "gender",
+            "height",
+            "weight",
+            "bust_size",
+            "region",
+            "city",
+            "phone",
+            "telegram",
+            "title",
+            "short_description",
+            "description",
+            "category",
+            "hourly_price",
+            "daily_price",
+            "night_price",
+            "terms",
+        ]
+        widgets = {
+            "birth_date": forms.DateInput(attrs={"type": "date"}),
+            "description": forms.Textarea(attrs={"rows": 5}),
+            "short_description": forms.Textarea(attrs={"rows": 3}),
+        }
+        labels = {
+            "first_name": "Ism",
+            "last_name": "Familiya",
+            "age": "Yosh",
+            "birth_date": "Tug'ilgan sana",
+            "gender": "Jinsi",
+            "height": "Bo'yi",
+            "weight": "Vazni",
+            "bust_size": "Ko'krak o'lchami",
+            "region": "Viloyat",
+            "city": "Shahar yoki tuman",
+            "phone": "Telefon raqam",
+            "telegram": "Telegram username",
+            "title": "E'lon sarlavhasi",
+            "short_description": "Qisqa tavsif",
+            "description": "To'liq tavsif",
+            "category": "Kategoriya",
+            "hourly_price": "Bir soatlik narx",
+            "daily_price": "Bir kunlik narx",
+            "night_price": "Tun narxi",
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("age") and not cleaned.get("birth_date"):
+            self.add_error("age", "Yosh yoki tug'ilgan sanani kiriting.")
+        if not (
+            cleaned.get("hourly_price")
+            or cleaned.get("daily_price")
+            or cleaned.get("night_price")
+        ):
+            self.add_error("hourly_price", "Narx yoki 'kelishiladi' belgisini kiriting.")
+        return cleaned
+
+
+class ReportForm(forms.ModelForm):
+    class Meta:
+        model = Report
+        fields = ["reason", "comment"]
+        widgets = {
+            "comment": forms.Textarea(attrs={"rows": 4, "placeholder": "Izoh"}),
+        }
+
+
+class AdvertisementImageForm(forms.ModelForm):
+    class Meta:
+        model = AdvertisementImage
+        fields = ["image", "is_main", "order"]
+
+    def clean_image(self):
+        image = self.cleaned_data["image"]
+        validate_ad_image(image)
+        return image

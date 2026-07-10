@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}404{% endblock %}
+
+{% block content %}
+<section class="empty-state">
+    <h1>404</h1>
+    <p>Sahifa topilmadi.</p>
+    <a class="btn primary" href="{% url 'advertisements:home' %}">Bosh sahifa</a>
+</section>
+{% endblock %}

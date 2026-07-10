@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Telegram tasdiqlash{% endblock %}
+
+{% block content %}
+<section class="panel narrow">
+    <h1>Telegram tasdiqlash</h1>
+    <p>Botga quyidagi formatda yuboring:</p>
+    <pre class="token-box">/start {{ verification_token.token }}</pre>
+    <p class="muted">Token {{ verification_token.expires_at|date:"H:i d.m.Y" }} gacha amal qiladi.</p>
+    {% if bot_link %}
+        <a class="btn primary" href="{{ bot_link }}" target="_blank" rel="noopener">Telegram botga o'tish</a>
+    {% endif %}
+</section>
+{% endblock %}

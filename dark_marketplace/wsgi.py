@@ -1,0 +1,8 @@
+"""WSGI config for dark_marketplace project."""
+import os
+
+from django.core.wsgi import get_wsgi_application
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "dark_marketplace.settings")
+
+application = get_wsgi_application()

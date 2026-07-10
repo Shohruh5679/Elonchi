@@ -1,0 +1,1 @@
+web: python manage.py migrate && python manage.py ensure_admin && python manage.py collectstatic --noinput && gunicorn dark_marketplace.wsgi:application --bind 0.0.0.0:$PORT

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Bosh sahifa - Dark Market{% endblock %}
+{% block main_class %}main-shell classic-content{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-line" aria-label="Breadcrumb">
+    <span class="pin-small"></span>
+    <a href="{% url 'advertisements:home' %}">Bosh sahifa</a>
+</nav>
+
+<a class="telegram-subscribe" href="{% if public_telegram_url %}{{ public_telegram_url }}{% else %}#{% endif %}" {% if public_telegram_url %}target="_blank" rel="noopener"{% endif %}>
+    Telegram kanalimizga obuna bo'ling
+</a>
+
+<section class="classic-heading">
+    <h1>Xizmat anketalari. Qidiruv va tanishuv e'lonlari</h1>
+    <p>{{ approved_count }} ta ochiq anketa. Yangi anketalar admin statusni tasdiqlab, foydalanuvchi ID'siga ruxsat bergandan keyin saytda chiqadi.</p>
+</section>
+
+<section class="category-strip classic-category-strip" aria-label="Kategoriyalar">
+    <a class="category-chip active" href="{% url 'advertisements:home' %}">Hammasi</a>
+    {% for category in categories %}
+        <a class="category-chip" href="{% url 'advertisements:search' %}?category={{ category.pk }}">{{ category.name }}</a>
+    {% endfor %}
+</section>
+
+<section class="classic-listing">
+    {% for ad in ads %}
+        {% include "advertisements/_card.html" %}
+    {% empty %}
+        <section class="empty-state">
+            <div class="skeleton-card"></div>
+            <h1>Hozircha ochiq anketa yo'q</h1>
+            <p>Admin statusni tasdiqlab, foydalanuvchi ID'siga ruxsat bergan anketalar shu yerda chiqadi.</p>
+        </section>
+    {% endfor %}
+</section>
+
+{% if page_obj.has_next %}
+    <a class="btn ghost load-more-inline" href="?page={{ page_obj.next_page_number }}">Keyingilar</a>
+{% endif %}
+{% endblock %}

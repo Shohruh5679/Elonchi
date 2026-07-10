@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Profil{% endblock %}
+
+{% block content %}
+<section class="profile-layout">
+    <aside class="panel profile-card">
+        {% if profile.avatar %}
+            <img class="avatar" src="{{ profile.avatar.url }}" alt="{{ user.username }}">
+        {% else %}
+            <img class="avatar" src="{% static 'img/placeholder.svg' %}" alt="{{ user.username }}">
+        {% endif %}
+        <h1>{{ user.first_name }} {{ user.last_name }}</h1>
+        <p class="muted">@{{ user.username }}</p>
+        <div class="facts vertical">
+            <span>ID: {{ profile.public_id }}</span>
+            <span>Telefon: {{ profile.phone }}</span>
+            <span>Telegram: {% if profile.telegram %}@{{ profile.telegram }}{% else %}-{% endif %}</span>
+            <span>Email: {{ user.email }}</span>
+            <span>Ro'yxatdan o'tgan: {{ user.date_joined|date:"d.m.Y" }}</span>
+            <span>Status: {% if profile.telegram_verified %}Telegram tasdiqlangan{% else %}Tasdiqlanmagan{% endif %}</span>
+            <span>Anketa ruxsati: {% if profile.can_publish_ads %}Berilgan{% else %}Admin tasdiqlashi kerak{% endif %}</span>
+        </div>
+        <div class="split-actions wrap">
+            <a class="btn ghost" href="{% url 'accounts:profile_edit' %}">Profilni tahrirlash</a>
+            <a class="btn ghost" href="{% url 'accounts:password_change' %}">Parolni almashtirish</a>
+            <a class="btn ghost" href="{% url 'telegram_verification:verify' %}">Telegram tasdiqlash</a>
+            <a class="btn danger" href="{% url 'accounts:profile_delete' %}">Profilni o'chirish</a>
+        </div>
+    </aside>
+
+    <section class="panel">
+        <h2>Anketalar</h2>
+        <div class="table-list">
+            {% for ad in ads %}
+                <article>
+                    <div>
+                        <strong>{{ ad.title }}</strong>
+                        <span class="muted">{{ ad.get_status_display }} · Like {{ ad.likes_count }} · Favorit {{ ad.favorites_count }}</span>
+                    </div>
+                    <a class="btn ghost" href="{{ ad.get_absolute_url }}">Ko'rish</a>
+                </article>
+            {% empty %}
+                <p class="muted">Anketalar yo'q.</p>
+            {% endfor %}
+        </div>
+
+        <h2>Favoritlar</h2>
+        <div class="table-list">
+            {% for favorite in favorites %}
+                <article>
+                    <strong>{{ favorite.advertisement.title }}</strong>
+                    <a class="btn ghost" href="{{ favorite.advertisement.get_absolute_url }}">Ko'rish</a>
+                </article>
+            {% empty %}
+                <p class="muted">Favoritlar yo'q.</p>
+            {% endfor %}
+        </div>
+
+        <h2>Like qilingan e'lonlar</h2>
+        <div class="table-list">
+            {% for like in liked_ads %}
+                <article>
+                    <strong>{{ like.advertisement.title }}</strong>
+                    <a class="btn ghost" href="{{ like.advertisement.get_absolute_url }}">Ko'rish</a>
+                </article>
+            {% empty %}
+                <p class="muted">Like qilingan e'lonlar yo'q.</p>
+            {% endfor %}
+        </div>
+    </section>
+</section>
+{% endblock %}

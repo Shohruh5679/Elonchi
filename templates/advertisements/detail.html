@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ ad.title }} · Dark Marketplace{% endblock %}
+
+{% block content %}
+<section class="detail-layout">
+    <div class="gallery">
+        {% for image in ad.images.all %}
+            <img src="{{ image.image.url }}" alt="{{ ad.title }}">
+        {% empty %}
+            <img src="{% static 'img/placeholder.svg' %}" alt="{{ ad.title }}">
+        {% endfor %}
+    </div>
+    <article class="panel detail-panel">
+        <div class="badge-row inline">
+            {% if ad.premium_active %}<span class="badge premium">Premium</span>{% endif %}
+            {% if ad.owner_verified %}<span class="badge verified">Tasdiqlangan profil</span>{% endif %}
+        </div>
+        <h1>{{ ad.first_name }} {{ ad.last_name }}{% if ad.age %}, {{ ad.age }}{% endif %}</h1>
+        <p class="muted">{{ ad.region }}, {{ ad.city }} · {{ ad.height }} sm · {{ ad.weight }} kg</p>
+        <h2>{{ ad.title }}</h2>
+        <p>{{ ad.description|linebreaksbr }}</p>
+
+        <div class="facts">
+            <span>Ko'krak: {{ ad.bust_size|default:"-" }}</span>
+            <span>Ish vaqti: {{ ad.working_hours }}</span>
+            <span>Kunlar: {{ ad.available_days }}</span>
+            <span>Hudud: {{ ad.location_text }}</span>
+            <span>Menda: {% if ad.service_at_my_place %}Ha{% else %}Yo'q{% endif %}</span>
+            <span>Chiqish: {% if ad.service_outcall %}Ha{% else %}Yo'q{% endif %}</span>
+            <span>Ko'rishlar: {{ ad.views_count }}</span>
+        </div>
+
+        <div class="price-row wide">
+            <span>{% if ad.hourly_price %}{{ ad.hourly_price }} so'm/soat{% else %}Soatlik kelishiladi{% endif %}</span>
+            <span>{% if ad.daily_price %}{{ ad.daily_price }} so'm/kun{% else %}Kunlik kelishiladi{% endif %}</span>
+            <span>{% if ad.night_price %}{{ ad.night_price }} so'm/tun{% else %}Tun narxi kelishiladi{% endif %}</span>
+        </div>
+
+        <div class="contact-box">
+            {% if user.is_authenticated %}
+                <strong>Aloqa:</strong>
+                <span>{{ ad.phone }}</span>
+                {% if ad.telegram %}<span>@{{ ad.telegram }}</span>{% endif %}
+            {% else %}
+                <strong>Aloqa yashirilgan</strong>
+                <a href="{% url 'accounts:login' %}?next={{ request.path }}">Login qiling</a>
+            {% endif %}
+        </div>
+
+        <div class="action-row">
+            <button class="icon-action js-like {% if liked %}active{% endif %}"
+                    data-url="{% url 'interactions:toggle_like' ad.pk %}"
+                    data-count-target="#detail-like-count">
+                ♥ <span id="detail-like-count">{{ ad.likes_count }}</span>
+            </button>
+            <button class="icon-action js-favorite {% if favorited %}active{% endif %}"
+                    data-url="{% url 'interactions:toggle_favorite' ad.pk %}"
+                    data-count-target="#detail-favorite-count">
+                ★ <span id="detail-favorite-count">{{ ad.favorites_count }}</span>
+            </button>
+            <button class="icon-action js-share" data-url="{{ request.build_absolute_uri }}">↗ Ulashish</button>
+            <button class="icon-action" data-open-modal="#reportModal">Shikoyat</button>
+        </div>
+
+        {% if user == ad.owner or user.is_staff %}
+            <div class="split-actions">
+                <a class="btn ghost" href="{% url 'advertisements:update' ad.pk %}">Tahrirlash</a>
+                <a class="btn danger" href="{% url 'advertisements:delete' ad.pk %}">O'chirish</a>
+            </div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="panel">
+    <h2>O'xshash anketalar</h2>
+    <div class="mini-grid">
+        {% for item in similar_ads %}
+            <a class="mini-card" href="{{ item.get_absolute_url }}">
+                {% with image=item.main_image %}
+                    {% if image %}<img src="{{ image.image.url }}" alt="{{ item.title }}">{% endif %}
+                {% endwith %}
+                <span>{{ item.first_name }}, {{ item.region }}</span>
+            </a>
+        {% empty %}
+            <p class="muted">Hozircha o'xshash anketa yo'q.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<div class="modal" id="reportModal" aria-hidden="true">
+    <div class="modal-card">
+        <button class="modal-close" data-close-modal>×</button>
+        <h2>Shikoyat qilish</h2>
+        <form method="post" action="{% url 'advertisements:report' ad.pk %}" class="stack-form">
+            {% csrf_token %}
+            {{ report_form.as_p }}
+            <button class="btn primary" type="submit">Yuborish</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

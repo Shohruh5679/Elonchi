@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Mening anketalarim{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="section-head">
+        <h1>Mening anketalarim</h1>
+        <a class="btn primary" href="{% url 'advertisements:create' %}">Yangi anketa</a>
+    </div>
+    <div class="table-list">
+        {% for ad in ads %}
+            <article>
+                <div>
+                    <strong>{{ ad.title }}</strong>
+                    <span class="muted">{{ ad.get_status_display }} · {{ ad.created_at|date:"d.m.Y" }}</span>
+                </div>
+                <div class="split-actions compact-actions">
+                    <a class="btn ghost" href="{{ ad.get_absolute_url }}">Ko'rish</a>
+                    <a class="btn ghost" href="{% url 'advertisements:update' ad.pk %}">Tahrirlash</a>
+                </div>
+            </article>
+        {% empty %}
+            <p class="muted">Sizda hali anketa yo'q.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

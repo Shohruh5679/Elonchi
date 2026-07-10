@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Anketa yuborildi{% endblock %}
+
+{% block content %}
+<section class="panel narrow">
+    <h1>Anketa yuborildi</h1>
+    <p class="muted">{{ ad.title }} moderatsiyaga tushdi. Admin statusni tasdiqlab, ID'ingizga ruxsat bergandan keyin saytda chiqadi.</p>
+    <pre class="token-box">ID: {{ request.user.profile.public_id }}</pre>
+
+    {% if telegram_link %}
+        <a class="btn primary" href="{{ telegram_link }}" target="_blank" rel="noopener">Admin lichkasiga o'tish</a>
+        {% if admin_username %}
+            <p class="muted">Telegram ochilganda admin lichkasiga anketa va ID haqida yozing.</p>
+        {% endif %}
+        {% if bot_username %}
+            <pre class="token-box">/start ad_{{ ad.pk }}</pre>
+        {% endif %}
+    {% else %}
+        <p class="muted">Telegramga avtomatik o'tish uchun `.env` ichida AD_SUBMISSION_TELEGRAM_USERNAME yoki PUBLIC_TELEGRAM_URL ni yozing.</p>
+    {% endif %}
+
+    <div class="split-actions">
+        <a class="btn ghost" href="{% url 'advertisements:my_ads' %}">Mening anketalarim</a>
+        <a class="btn ghost" href="{% url 'advertisements:home' %}">Bosh sahifa</a>
+    </div>
+</section>
+{% endblock %}

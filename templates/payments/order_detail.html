@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Premium order {{ order.order_code }}{% endblock %}
+
+{% block content %}
+<section class="panel narrow">
+    <span class="badge premium">{{ order.get_status_display }}</span>
+    <h1>Premium order</h1>
+    <div class="facts vertical">
+        <span>Order kodi: <strong>{{ order.order_code }}</strong></span>
+        <span>Anketa: {{ order.advertisement.title }}</span>
+        <span>Paket: {{ order.package.name }} · {{ order.package.days }} kun</span>
+        <span>Narx: {{ order.package.formatted_price }} so'm</span>
+        <span>Kuniga o'rtacha: {{ order.package.formatted_daily_average_price }} so'm</span>
+        <span>Holat: {{ order.get_status_display }}</span>
+    </div>
+
+    {% if order.status == "pending" %}
+        <div class="contact-box">
+            <strong>Telegram orqali yuboriladigan xabar:</strong>
+            <span>{{ payment_message }}</span>
+        </div>
+        <pre class="token-box">/pay {{ order.order_code }}</pre>
+        {% if telegram_link %}
+            <a class="btn primary" href="{{ telegram_link }}" target="_blank" rel="noopener">Telegramga o'tish</a>
+        {% else %}
+            <p class="muted">`.env` ichida PAYMENT_TELEGRAM_USERNAME yozilsa, Telegram tugmasi avtomatik chiqadi.</p>
+        {% endif %}
+    {% elif order.status == "review" %}
+        <p class="muted">Order admin tekshiruvida. Tasdiqlangandan keyin premium avtomatik yoqiladi.</p>
+    {% elif order.status == "paid" %}
+        <p class="muted">Premium aktiv. Tugash vaqti: {{ order.expires_at|date:"H:i d.m.Y" }}</p>
+    {% else %}
+        <p class="muted">Order yopilgan yoki bekor qilingan.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Anketani o'chirish{% endblock %}
+
+{% block content %}
+<section class="panel narrow">
+    <h1>Anketani o'chirish</h1>
+    <p>{{ object.title }} anketasini o'chirishni tasdiqlaysizmi?</p>
+    <form method="post" class="split-actions">
+        {% csrf_token %}
+        <a class="btn ghost" href="{% url 'advertisements:my_ads' %}">Bekor qilish</a>
+        <button class="btn danger" type="submit">O'chirish</button>
+    </form>
+</section>
+{% endblock %}
