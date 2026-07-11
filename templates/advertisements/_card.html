@@ -10,7 +10,7 @@
         <a class="classic-card-photo" href="{{ ad.get_absolute_url }}">
             {% with image=ad.main_image %}
                 {% if image %}
-                    <img src="{{ image.image.url }}" alt="{{ ad.title }}" loading="lazy" decoding="async">
+                    <img src="{{ image.display_url }}" alt="{{ ad.title }}" loading="lazy" decoding="async">
                 {% else %}
                     <img src="{% static 'img/placeholder.svg' %}" alt="{{ ad.title }}" loading="lazy" decoding="async">
                 {% endif %}

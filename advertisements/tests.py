@@ -230,6 +230,17 @@ class AdvertisementTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 response.close()
 
+    def test_ad_image_display_url_serves_database_copy(self):
+        ad = self.create_approved_ad()
+        image = ad.images.get()
+        self.assertTrue(image.image_data)
+        self.assertEqual(image.display_url, reverse("advertisements:image_file", args=[image.pk]))
+
+        response = self.client.get(image.display_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"image-bytes")
+        self.assertEqual(response["Content-Type"], "image/jpeg")
+
     @override_settings(ADMIN_TELEGRAM_USERNAME="admin_user")
     def test_submitted_redirects_to_admin_telegram(self):
         ad = self.create_approved_ad()

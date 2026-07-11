@@ -1,3 +1,6 @@
+import mimetypes
+from pathlib import Path
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -200,6 +203,9 @@ class AdvertisementImage(models.Model):
         related_name="images",
     )
     image = models.ImageField(upload_to="advertisement_images/%Y/%m/")
+    image_data = models.BinaryField(blank=True, null=True, editable=False)
+    image_content_type = models.CharField(max_length=120, blank=True, editable=False)
+    image_filename = models.CharField(max_length=255, blank=True, editable=False)
     is_main = models.BooleanField(default=False)
     order = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -209,6 +215,59 @@ class AdvertisementImage(models.Model):
 
     def __str__(self):
         return f"{self.advertisement_id} image {self.pk}"
+
+    @property
+    def display_url(self):
+        if self.pk and self.image_data:
+            return reverse("advertisements:image_file", kwargs={"pk": self.pk})
+        if self.image:
+            return self.image.url
+        return ""
+
+    def save(self, *args, **kwargs):
+        self.cache_image_data()
+        super().save(*args, **kwargs)
+
+    def cache_image_data(self):
+        if not self.image:
+            return
+        current_filename = Path(self.image.name).name
+        if self.image_data and self.image_filename == current_filename:
+            return
+        try:
+            file_obj = self.image.file
+        except ValueError:
+            return
+
+        position = None
+        try:
+            position = file_obj.tell()
+        except (AttributeError, OSError):
+            pass
+        try:
+            file_obj.seek(0)
+        except (AttributeError, OSError):
+            pass
+
+        if hasattr(file_obj, "chunks"):
+            data = b"".join(file_obj.chunks())
+        else:
+            data = file_obj.read()
+
+        if position is not None:
+            try:
+                file_obj.seek(position)
+            except (AttributeError, OSError):
+                pass
+
+        if data:
+            self.image_data = data
+            self.image_filename = current_filename
+            self.image_content_type = (
+                getattr(file_obj, "content_type", "")
+                or mimetypes.guess_type(self.image.name)[0]
+                or "application/octet-stream"
+            )
 
     def clean(self):
         super().clean()

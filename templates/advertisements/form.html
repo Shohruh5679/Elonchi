@@ -54,7 +54,7 @@
                 <div class="preview-grid existing-images">
                     {% for image in object.images.all %}
                         <figure>
-                            <img src="{{ image.image.url }}" alt="{{ object.title }}" loading="lazy" decoding="async">
+                            <img src="{{ image.display_url }}" alt="{{ object.title }}" loading="lazy" decoding="async">
                             {% if image.is_main %}<figcaption>Asosiy</figcaption>{% endif %}
                         </figure>
                     {% endfor %}
@@ -84,7 +84,7 @@
             {% for image in object.images.all %}
                 <form method="post" action="{% url 'advertisements:delete_image' image.pk %}" class="image-delete-form">
                     {% csrf_token %}
-                    <img src="{{ image.image.url }}" alt="{{ object.title }}" loading="lazy" decoding="async">
+                    <img src="{{ image.display_url }}" alt="{{ object.title }}" loading="lazy" decoding="async">
                     <button class="btn danger" type="submit">O'chirish</button>
                 </form>
             {% endfor %}

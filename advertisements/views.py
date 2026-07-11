@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import F, Q
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -423,6 +424,22 @@ def report_ad(request, pk):
     else:
         messages.error(request, "Shikoyat formasi xato to'ldirilgan.")
     return redirect(ad.get_absolute_url())
+
+
+def serve_ad_image(request, pk):
+    image = get_object_or_404(AdvertisementImage, pk=pk)
+    if not image.image_data:
+        if image.image:
+            return redirect(image.image.url)
+        raise Http404
+    response = HttpResponse(
+        bytes(image.image_data),
+        content_type=image.image_content_type or "application/octet-stream",
+    )
+    response["Cache-Control"] = "public, max-age=86400"
+    if image.image_filename:
+        response["Content-Disposition"] = f'inline; filename="{image.image_filename}"'
+    return response
 
 
 @require_POST

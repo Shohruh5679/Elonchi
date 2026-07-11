@@ -12,10 +12,10 @@ class AdvertisementImageInline(admin.TabularInline):
     readonly_fields = ("preview",)
 
     def preview(self, obj):
-        if obj.image:
+        if obj.display_url:
             return format_html(
                 '<img src="{}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;" />',
-                obj.image.url,
+                obj.display_url,
             )
         return "-"
 
@@ -148,10 +148,10 @@ class AdvertisementAdmin(admin.ModelAdmin):
 
     def image_preview(self, obj):
         image = obj.main_image
-        if image:
+        if image and image.display_url:
             return format_html(
                 '<img src="{}" style="width:58px;height:58px;object-fit:cover;border-radius:10px;" />',
-                image.image.url,
+                image.display_url,
             )
         return "-"
 
@@ -216,10 +216,10 @@ class AdvertisementImageAdmin(admin.ModelAdmin):
         return super().get_queryset(request).select_related("advertisement")
 
     def preview(self, obj):
-        if obj.image:
+        if obj.display_url:
             return format_html(
                 '<img src="{}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;" />',
-                obj.image.url,
+                obj.display_url,
             )
         return "-"
 

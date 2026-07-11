@@ -7,7 +7,7 @@
 <section class="detail-layout">
     <div class="gallery">
         {% for image in ad.images.all %}
-            <img src="{{ image.image.url }}" alt="{{ ad.title }}" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+            <img src="{{ image.display_url }}" alt="{{ ad.title }}" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
         {% empty %}
             <img src="{% static 'img/placeholder.svg' %}" alt="{{ ad.title }}" loading="eager" decoding="async">
         {% endfor %}
@@ -79,7 +79,7 @@
         {% for item in similar_ads %}
             <a class="mini-card" href="{{ item.get_absolute_url }}">
                 {% with image=item.main_image %}
-                    {% if image %}<img src="{{ image.image.url }}" alt="{{ item.title }}" loading="lazy" decoding="async">{% endif %}
+                    {% if image %}<img src="{{ image.display_url }}" alt="{{ item.title }}" loading="lazy" decoding="async">{% endif %}
                 {% endwith %}
                 <span>{{ item.first_name }}, {{ item.region }}</span>
             </a>

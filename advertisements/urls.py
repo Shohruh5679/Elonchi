@@ -12,6 +12,7 @@ from .views import (
     SearchView,
     delete_image,
     report_ad,
+    serve_ad_image,
 )
 
 app_name = "advertisements"
@@ -27,5 +28,6 @@ urlpatterns = [
     path("ads/<int:pk>/edit/", AdvertisementUpdateView.as_view(), name="update"),
     path("ads/<int:pk>/delete/", AdvertisementDeleteView.as_view(), name="delete"),
     path("ads/<int:pk>/report/", report_ad, name="report"),
+    path("images/<int:pk>/file/", serve_ad_image, name="image_file"),
     path("images/<int:pk>/delete/", delete_image, name="delete_image"),
 ]
