@@ -147,6 +147,7 @@ Test paytida, agar `DATABASE_URL` berilmagan bo'lsa, loyiha SQLite test fallback
 ## Production eslatmalar
 
 `.env` ichida `DEBUG=False`, kuchli `SECRET_KEY`, real `ALLOWED_HOSTS`, HTTPS va secure cookie sozlamalarini ishlating. Fayllar `media/`, statik fayllar esa `staticfiles/` orqali deploy qilinadi.
+`SERVE_MEDIA_FILES=True` qiymati yuklangan rasmlarni Django orqali ko'rsatadi. Katta trafikda media fayllar uchun Nginx/CDN yoki S3-compatible storage ishlatish yaxshiroq.
 
 ## Railway deploy
 
@@ -165,6 +166,7 @@ DEBUG=False
 ALLOWED_HOSTS=your-domain.uz,your-app.up.railway.app
 CSRF_TRUSTED_ORIGINS=https://your-domain.uz,https://your-app.up.railway.app
 SITE_URL=https://your-domain.uz
+SERVE_MEDIA_FILES=True
 USE_SQLITE=False
 ADMIN_TELEGRAM_USERNAME=your_admin_username
 BOT_TOKEN=your_bot_token
@@ -183,4 +185,4 @@ CSRF_TRUSTED_ORIGINS=https://your-domain.uz,https://www.your-domain.uz,https://y
 SITE_URL=https://your-domain.uz
 ```
 
-Eslatma: Railway filesystem doimiy emas. User yuklagan rasmlar yo'qolmasligi uchun productionda Railway Volume (`MEDIA_ROOT=/data/media`) yoki S3-compatible storage ishlating.
+Eslatma: Railway filesystem doimiy emas. User yuklagan rasmlar yo'qolmasligi uchun productionda Railway Volume (`MEDIA_ROOT=/data/media`) yoki S3-compatible storage ishlating. Volume ulanmasa, deploy/restartdan keyin eski rasmlar fayli yo'qolishi mumkin.

@@ -1,3 +1,5 @@
+from tempfile import TemporaryDirectory
+
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
@@ -205,6 +207,15 @@ class AdvertisementTests(TestCase):
             self.assertEqual(prefetched_ad.main_image.pk, image_id)
 
         self.assertEqual(len(captured), 0)
+
+    def test_uploaded_media_file_is_served(self):
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root, SERVE_MEDIA_FILES=True):
+                ad = self.create_approved_ad()
+                image = ad.images.get()
+                response = self.client.get(image.image.url)
+                self.assertEqual(response.status_code, 200)
+                response.close()
 
     @override_settings(ADMIN_TELEGRAM_USERNAME="admin_user")
     def test_submitted_redirects_to_admin_telegram(self):
