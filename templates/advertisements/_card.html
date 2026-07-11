@@ -31,8 +31,8 @@
             <div class="info-line"><span class="info-arrow"></span><span>Bo'yi:</span><strong>{{ ad.height }}</strong></div>
             <div class="info-line"><span class="info-arrow"></span><span>Vazni:</span><strong>{{ ad.weight }}</strong></div>
             <div class="info-line"><span class="info-arrow"></span><span>Ko'krak:</span><strong>{{ ad.bust_size|default:"-" }}</strong></div>
-            <div class="info-line"><span class="info-arrow"></span><span>1 soat:</span><strong>{% if ad.hourly_price %}{{ ad.hourly_price }}{% else %}Kelishiladi{% endif %}</strong></div>
-            <div class="info-line"><span class="info-arrow"></span><span>Tun:</span><strong>{% if ad.night_price %}{{ ad.night_price }}{% else %}Kelishiladi{% endif %}</strong></div>
+            <div class="info-line"><span class="info-arrow"></span><span>xotka:</span><strong>{% if ad.hourly_price %}{{ ad.hourly_price }}{% else %}Kelishiladi{% endif %}</strong></div>
+            <div class="info-line"><span class="info-arrow"></span><span>noch:</span><strong>{% if ad.night_price %}{{ ad.night_price }}{% else %}Kelishiladi{% endif %}</strong></div>
             <div class="info-line"><span class="{% if ad.service_at_my_place %}check-mark{% else %}cross-mark{% endif %}"></span><span>Menda</span></div>
             <div class="info-line"><span class="{% if ad.service_outcall %}check-mark{% else %}cross-mark{% endif %}"></span><span>Chiqish</span></div>
             <div class="info-line location-line"><span class="pin-mark"></span><a href="{% url 'advertisements:search' %}?region={{ ad.region }}">{{ ad.region }}, {{ ad.city }}</a></div>
