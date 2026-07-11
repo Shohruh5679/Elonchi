@@ -138,6 +138,9 @@ class HomeView(UserStateMixin, ListView):
         context["categories"] = Category.objects.filter(is_active=True)[:10]
         context["approved_count"] = Advertisement.objects.public().count()
         context["public_telegram_url"] = getattr(settings, "PUBLIC_TELEGRAM_URL", "")
+        context["admin_telegram_url"] = telegram_profile_url(
+            getattr(settings, "ADMIN_TELEGRAM_USERNAME", "")
+        )
         return self.add_user_state(context, context["ads"])
 
 

@@ -9,9 +9,16 @@
     <a href="{% url 'advertisements:home' %}">Bosh sahifa</a>
 </nav>
 
-<a class="telegram-subscribe" href="{% if public_telegram_url %}{{ public_telegram_url }}{% else %}#{% endif %}" {% if public_telegram_url %}target="_blank" rel="noopener"{% endif %}>
-    Telegram kanalimizga obuna bo'ling
-</a>
+<div class="telegram-actions">
+    <a class="telegram-subscribe" href="{% if public_telegram_url %}{{ public_telegram_url }}{% else %}#{% endif %}" {% if public_telegram_url %}target="_blank" rel="noopener"{% endif %}>
+        Telegram kanalimizga obuna bo'ling
+    </a>
+    {% if admin_telegram_url %}
+        <a class="telegram-admin-link" href="{{ admin_telegram_url }}" target="_blank" rel="noopener">
+            Admin bilan bog'lanish
+        </a>
+    {% endif %}
+</div>
 
 <section class="classic-heading">
     <h1>Xizmat anketalari. Qidiruv va tanishuv e'lonlari</h1>
