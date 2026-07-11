@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -98,6 +100,42 @@ class AdvertisementTests(TestCase):
         self.assertEqual(ad.status, Advertisement.Status.PENDING)
         self.assertEqual(ad.images.count(), 1)
 
+    @override_settings(AD_SUBMISSION_REDIRECT_TO_TELEGRAM=False)
+    def test_create_ad_allows_negotiable_without_price(self):
+        self.client.force_login(self.user)
+        payload = self.ad_payload()
+        payload["hourly_price"] = ""
+        payload["daily_price"] = ""
+        payload["night_price"] = ""
+        payload["negotiable"] = "on"
+        response = self.client.post(reverse("advertisements:create"), payload)
+        ad = Advertisement.objects.get(title="Professional xizmat")
+        self.assertRedirects(response, reverse("advertisements:submitted", args=[ad.pk]))
+        self.assertTrue(ad.negotiable)
+        self.assertIsNone(ad.hourly_price)
+        self.assertIsNone(ad.daily_price)
+        self.assertIsNone(ad.night_price)
+
+    def test_create_ad_without_image_returns_to_image_step(self):
+        self.client.force_login(self.user)
+        payload = self.ad_payload()
+        payload.pop("images")
+        response = self.client.post(reverse("advertisements:create"), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["active_step"], 3)
+        self.assertContains(response, "Kamida 1 ta rasm yuklang.")
+
+    def test_create_ad_without_price_returns_to_ad_step(self):
+        self.client.force_login(self.user)
+        payload = self.ad_payload()
+        payload["hourly_price"] = ""
+        payload["daily_price"] = ""
+        payload["night_price"] = ""
+        response = self.client.post(reverse("advertisements:create"), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["active_step"], 2)
+        self.assertContains(response, "Narx kiriting")
+
     def test_only_approved_ads_show_on_home(self):
         ad = self.create_approved_ad()
         draft = self.create_approved_ad()
@@ -154,6 +192,19 @@ class AdvertisementTests(TestCase):
         ad.premium_until = timezone.now() - timezone.timedelta(days=1)
         ad.save()
         self.assertFalse(ad.premium_active)
+
+    def test_main_image_uses_prefetched_images_without_extra_queries(self):
+        ad = self.create_approved_ad()
+        image_id = AdvertisementImage.objects.get(advertisement=ad).pk
+        prefetched_ad = Advertisement.objects.visible().get(pk=ad.pk)
+
+        with CaptureQueriesContext(connection) as captured:
+            image = prefetched_ad.main_image
+            self.assertIsNotNone(image)
+            self.assertEqual(image.pk, image_id)
+            self.assertEqual(prefetched_ad.main_image.pk, image_id)
+
+        self.assertEqual(len(captured), 0)
 
     @override_settings(ADMIN_TELEGRAM_USERNAME="admin_user")
     def test_submitted_redirects_to_admin_telegram(self):

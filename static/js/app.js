@@ -1,8 +1,15 @@
 (function () {
     const loader = document.getElementById("pageLoader");
-    window.addEventListener("load", function () {
+    function hideLoader() {
         if (loader) loader.classList.add("hide");
-    });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", hideLoader, { once: true });
+    } else {
+        hideLoader();
+    }
+    window.addEventListener("pageshow", hideLoader);
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
     const toastStack = document.getElementById("toastStack");
@@ -83,7 +90,58 @@
         const prev = form.querySelector("[data-step-prev]");
         const next = form.querySelector("[data-step-next]");
         const submit = form.querySelector("[data-step-submit]");
-        let current = 0;
+        const initialStep = Number.parseInt(form.dataset.initialStep || "1", 10);
+        let current = Number.isNaN(initialStep)
+            ? 0
+            : Math.min(Math.max(initialStep - 1, 0), steps.length - 1);
+
+        function controlsFor(step) {
+            return Array.from(step.querySelectorAll("input, select, textarea")).filter(
+                (control) => !control.disabled && control.type !== "hidden"
+            );
+        }
+
+        function validateFileInput(input) {
+            if (input.type !== "file") return;
+            const files = Array.from(input.files || []);
+            const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+            input.setCustomValidity("");
+            if (input.required && files.length === 0) {
+                input.setCustomValidity("Kamida 1 ta rasm yuklang.");
+                return;
+            }
+            if (files.length > 10) {
+                input.setCustomValidity("Maksimum 10 ta rasm yuklash mumkin.");
+                return;
+            }
+            const invalidFile = files.find((file) => !allowedTypes.includes(file.type));
+            if (invalidFile) {
+                input.setCustomValidity("Faqat JPG, PNG yoki WEBP rasm yuklang.");
+                return;
+            }
+            const oversizedFile = files.find((file) => file.size > 5 * 1024 * 1024);
+            if (oversizedFile) {
+                input.setCustomValidity("Rasm hajmi 5MB dan oshmasin.");
+            }
+        }
+
+        function firstInvalidControl(step) {
+            for (const control of controlsFor(step)) {
+                validateFileInput(control);
+                if (!control.checkValidity()) return control;
+            }
+            return null;
+        }
+
+        function showInvalid(control, stepIndex) {
+            current = stepIndex;
+            render();
+            window.requestAnimationFrame(() => {
+                control.focus({ preventScroll: true });
+                control.reportValidity();
+                control.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+        }
 
         function render() {
             steps.forEach((step, index) => step.classList.toggle("active", index === current));
@@ -98,8 +156,27 @@
             render();
         });
         next?.addEventListener("click", () => {
+            const invalid = firstInvalidControl(steps[current]);
+            if (invalid) {
+                showInvalid(invalid, current);
+                return;
+            }
             current = Math.min(steps.length - 1, current + 1);
             render();
+        });
+        form.addEventListener("submit", (event) => {
+            for (let index = 0; index < steps.length; index += 1) {
+                const invalid = firstInvalidControl(steps[index]);
+                if (invalid) {
+                    event.preventDefault();
+                    showInvalid(invalid, index);
+                    return;
+                }
+            }
+            if (submit) {
+                submit.disabled = true;
+                submit.textContent = "Yuborilmoqda...";
+            }
         });
         render();
     });
@@ -107,17 +184,30 @@
     document.querySelectorAll('input[type="file"][data-preview]').forEach((input) => {
         const target = document.querySelector(input.dataset.preview);
         if (!target) return;
-        input.addEventListener("change", () => {
+        let objectUrls = [];
+
+        function clearPreview() {
+            objectUrls.forEach((url) => URL.revokeObjectURL(url));
+            objectUrls = [];
             target.innerHTML = "";
+        }
+
+        input.addEventListener("change", () => {
+            clearPreview();
             Array.from(input.files || []).slice(0, 10).forEach((file) => {
-                const reader = new FileReader();
-                reader.onload = function (event) {
-                    const img = document.createElement("img");
-                    img.src = event.target.result;
-                    img.alt = file.name;
-                    target.appendChild(img);
-                };
-                reader.readAsDataURL(file);
+                const imageUrl = URL.createObjectURL(file);
+                objectUrls.push(imageUrl);
+
+                const figure = document.createElement("figure");
+                const img = document.createElement("img");
+                const caption = document.createElement("figcaption");
+                img.src = imageUrl;
+                img.alt = file.name;
+                img.loading = "lazy";
+                img.decoding = "async";
+                caption.textContent = file.name;
+                figure.append(img, caption);
+                target.appendChild(figure);
             });
         });
     });

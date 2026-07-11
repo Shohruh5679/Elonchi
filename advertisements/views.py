@@ -19,6 +19,35 @@ from .forms import AdvertisementForm, ReportForm
 from .models import Advertisement, AdvertisementImage, Category, Report, validate_ad_image
 
 
+ADVERTISEMENT_FORM_STEP_FIELDS = {
+    1: {
+        "first_name",
+        "last_name",
+        "age",
+        "birth_date",
+        "gender",
+        "height",
+        "weight",
+        "bust_size",
+        "region",
+        "city",
+        "phone",
+        "telegram",
+    },
+    2: {
+        "title",
+        "short_description",
+        "description",
+        "category",
+        "hourly_price",
+        "daily_price",
+        "night_price",
+        "negotiable",
+    },
+    4: {"terms"},
+}
+
+
 def client_ip(request):
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
     if forwarded:
@@ -55,6 +84,25 @@ class UserStateMixin:
             context["liked_ids"] = set()
             context["favorite_ids"] = set()
         return context
+
+
+class AdvertisementFormStepMixin:
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["active_step"] = getattr(self, "active_step", 1)
+        context["image_error"] = getattr(self, "image_error", "")
+        return context
+
+    def get_form_error_step(self, form):
+        for step, fields in ADVERTISEMENT_FORM_STEP_FIELDS.items():
+            if any(field in form.errors for field in fields):
+                return step
+        return 1
+
+    def form_invalid(self, form):
+        if not hasattr(self, "active_step"):
+            self.active_step = self.get_form_error_step(form)
+        return super().form_invalid(form)
 
 
 class HomeView(UserStateMixin, ListView):
@@ -167,7 +215,7 @@ class OwnerRequiredMixin(UserPassesTestMixin):
         return obj.owner == self.request.user or self.request.user.is_staff
 
 
-class AdvertisementCreateView(LoginRequiredMixin, CreateView):
+class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, CreateView):
     model = Advertisement
     form_class = AdvertisementForm
     template_name = "advertisements/form.html"
@@ -184,15 +232,23 @@ class AdvertisementCreateView(LoginRequiredMixin, CreateView):
     def form_valid(self, form):
         images = self.request.FILES.getlist("images")
         if not images:
-            form.add_error(None, "Kamida 1 ta rasm yuklang.")
+            message = "Kamida 1 ta rasm yuklang."
+            self.active_step = 3
+            self.image_error = message
+            form.add_error(None, message)
             return self.form_invalid(form)
         if len(images) > 10:
-            form.add_error(None, "Maksimum 10 ta rasm yuklash mumkin.")
+            message = "Maksimum 10 ta rasm yuklash mumkin."
+            self.active_step = 3
+            self.image_error = message
+            form.add_error(None, message)
             return self.form_invalid(form)
         try:
             for image in images:
                 validate_ad_image(image)
         except ValidationError as exc:
+            self.active_step = 3
+            self.image_error = " ".join(exc.messages)
             form.add_error(None, exc)
             return self.form_invalid(form)
 
@@ -263,7 +319,7 @@ class AdvertisementSubmittedView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class AdvertisementUpdateView(LoginRequiredMixin, OwnerRequiredMixin, UpdateView):
+class AdvertisementUpdateView(LoginRequiredMixin, OwnerRequiredMixin, AdvertisementFormStepMixin, UpdateView):
     model = Advertisement
     form_class = AdvertisementForm
     template_name = "advertisements/form.html"
@@ -276,12 +332,17 @@ class AdvertisementUpdateView(LoginRequiredMixin, OwnerRequiredMixin, UpdateView
         images = self.request.FILES.getlist("images")
         existing_count = self.object.images.count()
         if existing_count + len(images) > 10:
-            form.add_error(None, "Jami rasm soni 10 tadan oshmasin.")
+            message = "Jami rasm soni 10 tadan oshmasin."
+            self.active_step = 3
+            self.image_error = message
+            form.add_error(None, message)
             return self.form_invalid(form)
         try:
             for image in images:
                 validate_ad_image(image)
         except ValidationError as exc:
+            self.active_step = 3
+            self.image_error = " ".join(exc.messages)
             form.add_error(None, exc)
             return self.form_invalid(form)
 

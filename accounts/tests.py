@@ -12,11 +12,8 @@ class AccountTests(TestCase):
             reverse("accounts:register"),
             {
                 "username": "newuser",
-                "first_name": "Ali",
-                "last_name": "Vali",
                 "phone": "+998901112233",
                 "telegram": "ali",
-                "email": "ali@example.com",
                 "password1": "StrongPass12345",
                 "password2": "StrongPass12345",
                 "terms": "on",
@@ -24,6 +21,9 @@ class AccountTests(TestCase):
         )
         self.assertRedirects(response, reverse("accounts:profile"))
         user = User.objects.get(username="newuser")
+        self.assertEqual(user.first_name, "")
+        self.assertEqual(user.last_name, "")
+        self.assertEqual(user.email, "")
         self.assertEqual(user.profile.phone, "+998901112233")
         self.assertEqual(user.profile.public_id, f"DM{user.id:06d}")
         self.assertFalse(user.profile.can_publish_ads)

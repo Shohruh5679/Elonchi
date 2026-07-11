@@ -5,54 +5,56 @@
 {% block content %}
 <section class="panel narrow">
     <h1>{% if object %}Anketani tahrirlash{% else %}Yangi anketa{% endif %}</h1>
-    <form method="post" enctype="multipart/form-data" class="stack-form stepper-form" id="adForm">
+    <form method="post" enctype="multipart/form-data" class="stack-form stepper-form" id="adForm" data-initial-step="{{ active_step }}" novalidate>
         {% csrf_token %}
         {{ form.non_field_errors }}
         <div class="step-dots" aria-hidden="true">
-            <span class="active"></span><span></span><span></span><span></span>
+            <span class="{% if active_step >= 1 %}active{% endif %}"></span><span class="{% if active_step >= 2 %}active{% endif %}"></span><span class="{% if active_step >= 3 %}active{% endif %}"></span><span class="{% if active_step >= 4 %}active{% endif %}"></span>
         </div>
 
-        <section class="form-step active" data-step="1">
+        <section class="form-step {% if active_step == 1 %}active{% endif %}" data-step="1">
             <h2>Asosiy ma'lumotlar</h2>
             <div class="form-grid">
-                <div class="form-field">{{ form.first_name.label_tag }} {{ form.first_name }}</div>
-                <div class="form-field">{{ form.last_name.label_tag }} {{ form.last_name }}</div>
-                <div class="form-field">{{ form.age.label_tag }} {{ form.age }}</div>
-                <div class="form-field">{{ form.birth_date.label_tag }} {{ form.birth_date }}</div>
-                <div class="form-field">{{ form.gender.label_tag }} {{ form.gender }}</div>
-                <div class="form-field">{{ form.height.label_tag }} {{ form.height }}</div>
-                <div class="form-field">{{ form.weight.label_tag }} {{ form.weight }}</div>
-                <div class="form-field">{{ form.bust_size.label_tag }} {{ form.bust_size }}</div>
-                <div class="form-field">{{ form.region.label_tag }} {{ form.region }}</div>
-                <div class="form-field">{{ form.city.label_tag }} {{ form.city }}</div>
-                <div class="form-field">{{ form.phone.label_tag }} {{ form.phone }}</div>
-                <div class="form-field">{{ form.telegram.label_tag }} {{ form.telegram }}</div>
+                <div class="form-field">{{ form.first_name.label_tag }} {{ form.first_name }} {{ form.first_name.errors }}</div>
+                <div class="form-field">{{ form.last_name.label_tag }} {{ form.last_name }} {{ form.last_name.errors }}</div>
+                <div class="form-field">{{ form.age.label_tag }} {{ form.age }} {{ form.age.errors }}</div>
+                <div class="form-field">{{ form.birth_date.label_tag }} {{ form.birth_date }} {{ form.birth_date.errors }}</div>
+                <div class="form-field">{{ form.gender.label_tag }} {{ form.gender }} {{ form.gender.errors }}</div>
+                <div class="form-field">{{ form.height.label_tag }} {{ form.height }} {{ form.height.errors }}</div>
+                <div class="form-field">{{ form.weight.label_tag }} {{ form.weight }} {{ form.weight.errors }}</div>
+                <div class="form-field">{{ form.bust_size.label_tag }} {{ form.bust_size }} {{ form.bust_size.errors }}</div>
+                <div class="form-field">{{ form.region.label_tag }} {{ form.region }} {{ form.region.errors }}</div>
+                <div class="form-field">{{ form.city.label_tag }} {{ form.city }} {{ form.city.errors }}</div>
+                <div class="form-field">{{ form.phone.label_tag }} {{ form.phone }} {{ form.phone.errors }}</div>
+                <div class="form-field">{{ form.telegram.label_tag }} {{ form.telegram }} {{ form.telegram.errors }}</div>
             </div>
         </section>
 
-        <section class="form-step" data-step="2">
+        <section class="form-step {% if active_step == 2 %}active{% endif %}" data-step="2">
             <h2>E'lon ma'lumotlari</h2>
             <div class="form-grid">
-                <div class="form-field">{{ form.title.label_tag }} {{ form.title }}</div>
-                <div class="form-field">{{ form.short_description.label_tag }} {{ form.short_description }}</div>
-                <div class="form-field form-field-wide">{{ form.description.label_tag }} {{ form.description }}</div>
-                <div class="form-field">{{ form.category.label_tag }} {{ form.category }}</div>
-                <div class="form-field">{{ form.hourly_price.label_tag }} {{ form.hourly_price }}</div>
-                <div class="form-field">{{ form.daily_price.label_tag }} {{ form.daily_price }}</div>
-                <div class="form-field">{{ form.night_price.label_tag }} {{ form.night_price }}</div>
+                <div class="form-field">{{ form.title.label_tag }} {{ form.title }} {{ form.title.errors }}</div>
+                <div class="form-field">{{ form.short_description.label_tag }} {{ form.short_description }} {{ form.short_description.errors }}</div>
+                <div class="form-field form-field-wide">{{ form.description.label_tag }} {{ form.description }} {{ form.description.errors }}</div>
+                <div class="form-field">{{ form.category.label_tag }} {{ form.category }} {{ form.category.errors }}</div>
+                <div class="form-field">{{ form.hourly_price.label_tag }} {{ form.hourly_price }} {{ form.hourly_price.errors }}</div>
+                <div class="form-field">{{ form.daily_price.label_tag }} {{ form.daily_price }} {{ form.daily_price.errors }}</div>
+                <div class="form-field">{{ form.night_price.label_tag }} {{ form.night_price }} {{ form.night_price.errors }}</div>
+                <label class="checkbox-line form-field-wide">{{ form.negotiable }} {{ form.negotiable.label }}</label>
             </div>
         </section>
 
-        <section class="form-step" data-step="3">
+        <section class="form-step {% if active_step == 3 %}active{% endif %}" data-step="3">
             <h2>Rasmlar</h2>
-            <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple data-preview="#imagePreview">
+            <input id="id_images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple data-preview="#imagePreview" {% if not object %}required{% endif %}>
+            {% if image_error %}<ul class="errorlist"><li>{{ image_error }}</li></ul>{% endif %}
             <p class="muted">Kamida 1 ta, maksimum 10 ta JPG, PNG yoki WEBP rasm. Har biri 5MB gacha.</p>
             <div class="preview-grid" id="imagePreview"></div>
             {% if object %}
                 <div class="preview-grid existing-images">
                     {% for image in object.images.all %}
                         <figure>
-                            <img src="{{ image.image.url }}" alt="{{ object.title }}">
+                            <img src="{{ image.image.url }}" alt="{{ object.title }}" loading="lazy" decoding="async">
                             {% if image.is_main %}<figcaption>Asosiy</figcaption>{% endif %}
                         </figure>
                     {% endfor %}
@@ -60,10 +62,11 @@
             {% endif %}
         </section>
 
-        <section class="form-step" data-step="4">
+        <section class="form-step {% if active_step == 4 %}active{% endif %}" data-step="4">
             <h2>Tasdiqlash</h2>
             <p class="muted">Ma'lumotlarni tekshirib chiqing. Yuborilgandan keyin anketa moderatsiyaga tushadi.</p>
             <label class="checkbox-line">{{ form.terms }} Foydalanish shartlariga roziman</label>
+            {{ form.terms.errors }}
         </section>
 
         <div class="step-actions">
@@ -81,7 +84,7 @@
             {% for image in object.images.all %}
                 <form method="post" action="{% url 'advertisements:delete_image' image.pk %}" class="image-delete-form">
                     {% csrf_token %}
-                    <img src="{{ image.image.url }}" alt="{{ object.title }}">
+                    <img src="{{ image.image.url }}" alt="{{ object.title }}" loading="lazy" decoding="async">
                     <button class="btn danger" type="submit">O'chirish</button>
                 </form>
             {% endfor %}

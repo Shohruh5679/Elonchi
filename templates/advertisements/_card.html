@@ -10,9 +10,9 @@
         <a class="classic-card-photo" href="{{ ad.get_absolute_url }}">
             {% with image=ad.main_image %}
                 {% if image %}
-                    <img src="{{ image.image.url }}" alt="{{ ad.title }}">
+                    <img src="{{ image.image.url }}" alt="{{ ad.title }}" loading="lazy" decoding="async">
                 {% else %}
-                    <img src="{% static 'img/placeholder.svg' %}" alt="{{ ad.title }}">
+                    <img src="{% static 'img/placeholder.svg' %}" alt="{{ ad.title }}" loading="lazy" decoding="async">
                 {% endif %}
             {% endwith %}
             <span class="photo-count">Foto {{ ad.images.count }}</span>

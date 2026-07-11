@@ -160,6 +160,12 @@ class Advertisement(models.Model):
 
     @property
     def main_image(self):
+        prefetched_images = getattr(self, "_prefetched_objects_cache", {}).get("images")
+        if prefetched_images is not None:
+            return next(
+                (image for image in prefetched_images if image.is_main),
+                prefetched_images[0] if prefetched_images else None,
+            )
         return self.images.filter(is_main=True).first() or self.images.first()
 
     @property

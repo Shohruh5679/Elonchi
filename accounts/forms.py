@@ -11,22 +11,16 @@ User = get_user_model()
 
 
 class UserRegistrationForm(UserCreationForm):
-    first_name = forms.CharField(max_length=150)
-    last_name = forms.CharField(max_length=150)
     phone = forms.CharField(max_length=13, validators=[validate_uz_phone])
     telegram = forms.CharField(max_length=64, required=False)
-    email = forms.EmailField()
     terms = forms.BooleanField(label="Foydalanish shartlariga roziman")
 
     class Meta(UserCreationForm.Meta):
         model = User
         fields = (
             "username",
-            "first_name",
-            "last_name",
             "phone",
             "telegram",
-            "email",
             "password1",
             "password2",
             "terms",
@@ -38,12 +32,6 @@ class UserRegistrationForm(UserCreationForm):
             raise forms.ValidationError("Bu username band.")
         return username
 
-    def clean_email(self):
-        email = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Bu email band.")
-        return email
-
     def clean_phone(self):
         phone = self.cleaned_data["phone"]
         if Profile.objects.filter(phone=phone).exists():
@@ -52,9 +40,6 @@ class UserRegistrationForm(UserCreationForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.first_name = self.cleaned_data["first_name"]
-        user.last_name = self.cleaned_data["last_name"]
-        user.email = self.cleaned_data["email"]
         if commit:
             user.save()
             profile = user.profile

@@ -7,9 +7,9 @@
 <section class="profile-layout">
     <aside class="panel profile-card">
         {% if profile.avatar %}
-            <img class="avatar" src="{{ profile.avatar.url }}" alt="{{ user.username }}">
+            <img class="avatar" src="{{ profile.avatar.url }}" alt="{{ user.username }}" loading="lazy" decoding="async">
         {% else %}
-            <img class="avatar" src="{% static 'img/placeholder.svg' %}" alt="{{ user.username }}">
+            <img class="avatar" src="{% static 'img/placeholder.svg' %}" alt="{{ user.username }}" loading="lazy" decoding="async">
         {% endif %}
         <h1>{{ user.first_name }} {{ user.last_name }}</h1>
         <p class="muted">@{{ user.username }}</p>

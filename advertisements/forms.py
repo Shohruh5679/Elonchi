@@ -28,6 +28,7 @@ class AdvertisementForm(forms.ModelForm):
             "hourly_price",
             "daily_price",
             "night_price",
+            "negotiable",
             "terms",
         ]
         widgets = {
@@ -55,6 +56,7 @@ class AdvertisementForm(forms.ModelForm):
             "hourly_price": "Bir soatlik narx",
             "daily_price": "Bir kunlik narx",
             "night_price": "Tun narxi",
+            "negotiable": "Narx kelishiladi",
         }
 
     def clean(self):
@@ -65,8 +67,9 @@ class AdvertisementForm(forms.ModelForm):
             cleaned.get("hourly_price")
             or cleaned.get("daily_price")
             or cleaned.get("night_price")
+            or cleaned.get("negotiable")
         ):
-            self.add_error("hourly_price", "Narx yoki 'kelishiladi' belgisini kiriting.")
+            self.add_error("hourly_price", "Narx kiriting yoki 'Narx kelishiladi'ni belgilang.")
         return cleaned
 
 

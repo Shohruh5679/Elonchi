@@ -138,6 +138,14 @@ class AdvertisementAdmin(admin.ModelAdmin):
         ("Sana", {"fields": ("created_at", "updated_at")}),
     )
 
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("owner", "owner__profile", "category")
+            .prefetch_related("images")
+        )
+
     def image_preview(self, obj):
         image = obj.main_image
         if image:
@@ -203,6 +211,9 @@ class AdvertisementImageAdmin(admin.ModelAdmin):
     list_filter = ("is_main", "created_at")
     search_fields = ("advertisement__title",)
     readonly_fields = ("preview", "created_at")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("advertisement")
 
     def preview(self, obj):
         if obj.image:
