@@ -225,7 +225,10 @@ ALLOWED_IMAGE_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 PAYMENT_TELEGRAM_USERNAME = os.getenv("PAYMENT_TELEGRAM_USERNAME", "")
-PUBLIC_TELEGRAM_URL = os.getenv("PUBLIC_TELEGRAM_URL", "").strip()
+PUBLIC_TELEGRAM_URL = os.getenv(
+    "PUBLIC_TELEGRAM_URL",
+    "https://t.me/+9tgUdiumXzA4MTZi",
+).strip()
 DEFAULT_ADMIN_TELEGRAM_USERNAME = os.getenv(
     "DEFAULT_ADMIN_TELEGRAM_USERNAME",
     "vip_adminpop",
