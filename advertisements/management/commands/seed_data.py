@@ -31,7 +31,7 @@ def sample_image(name, color):
     image = Image.new("RGB", (900, 1200), color)
     draw = ImageDraw.Draw(image)
     draw.rectangle((80, 80, 820, 1120), outline=(255, 255, 255), width=8)
-    draw.text((120, 1040), "Dark Marketplace", fill=(255, 255, 255))
+    draw.text((120, 1040), "UZQIZLAR", fill=(255, 255, 255))
     buffer = BytesIO()
     image.save(buffer, format="JPEG", quality=88)
     return ContentFile(buffer.getvalue(), name=name)

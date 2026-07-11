@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ ad.title }} · Dark Marketplace{% endblock %}
+{% block title %}{{ ad.title }} | UZQIZLAR{% endblock %}
 
 {% block content %}
 <section class="detail-layout">
@@ -18,7 +18,7 @@
             {% if ad.owner_verified %}<span class="badge verified">Tasdiqlangan profil</span>{% endif %}
         </div>
         <h1>{{ ad.first_name }} {{ ad.last_name }}{% if ad.age %}, {{ ad.age }}{% endif %}</h1>
-        <p class="muted">{{ ad.region }}, {{ ad.city }} · {{ ad.height }} sm · {{ ad.weight }} kg</p>
+        <p class="muted">{{ ad.region }}, {{ ad.city }} - {{ ad.height }} sm - {{ ad.weight }} kg</p>
         <h2>{{ ad.title }}</h2>
         <p>{{ ad.description|linebreaksbr }}</p>
 
@@ -53,14 +53,14 @@
             <button class="icon-action js-like {% if liked %}active{% endif %}"
                     data-url="{% url 'interactions:toggle_like' ad.pk %}"
                     data-count-target="#detail-like-count">
-                ♥ <span id="detail-like-count">{{ ad.likes_count }}</span>
+                Like <span id="detail-like-count">{{ ad.likes_count }}</span>
             </button>
             <button class="icon-action js-favorite {% if favorited %}active{% endif %}"
                     data-url="{% url 'interactions:toggle_favorite' ad.pk %}"
                     data-count-target="#detail-favorite-count">
-                ★ <span id="detail-favorite-count">{{ ad.favorites_count }}</span>
+                Fav <span id="detail-favorite-count">{{ ad.favorites_count }}</span>
             </button>
-            <button class="icon-action js-share" data-url="{{ request.build_absolute_uri }}">↗ Ulashish</button>
+            <button class="icon-action js-share" data-url="{{ request.build_absolute_uri }}">Ulashish</button>
             <button class="icon-action" data-open-modal="#reportModal">Shikoyat</button>
         </div>
 
@@ -91,7 +91,7 @@
 
 <div class="modal" id="reportModal" aria-hidden="true">
     <div class="modal-card">
-        <button class="modal-close" data-close-modal>×</button>
+        <button class="modal-close" data-close-modal>x</button>
         <h2>Shikoyat qilish</h2>
         <form method="post" action="{% url 'advertisements:report' ad.pk %}" class="stack-form">
             {% csrf_token %}

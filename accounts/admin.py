@@ -13,7 +13,7 @@ class PublishPermissionGrantForm(forms.Form):
     identifier = forms.CharField(
         label="Foydalanuvchi ID",
         max_length=64,
-        help_text="Masalan: DM000012, Django user ID yoki username.",
+        help_text="Masalan: UZQIZLAR000012, Django user ID yoki username.",
     )
 
 

@@ -960,8 +960,9 @@ select:focus {
 .brand-mark {
     display: inline-grid;
     place-items: center;
-    width: 46px;
+    min-width: 94px;
     height: 36px;
+    padding: 0 10px;
     border-radius: 18px 18px 8px 8px;
     background: #1b1b1b;
     color: #ffffff;
@@ -1500,9 +1501,10 @@ select:focus {
     }
 
     .brand-mark {
-        width: 38px;
+        min-width: 78px;
         height: 30px;
         font-size: 11px;
+        padding: 0 8px;
     }
 
     .header-icon {

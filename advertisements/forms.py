@@ -53,9 +53,9 @@ class AdvertisementForm(forms.ModelForm):
             "short_description": "Qisqa tavsif",
             "description": "To'liq tavsif",
             "category": "Kategoriya",
-            "hourly_price": "Bir soatlik narx",
-            "daily_price": "Bir kunlik narx",
-            "night_price": "Tun narxi",
+            "hourly_price": "xotka narx",
+            "daily_price": "1 soat narx",
+            "night_price": "Ночь narx",
             "negotiable": "Narx kelishiladi",
         }
 

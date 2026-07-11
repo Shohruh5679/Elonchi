@@ -1,4 +1,4 @@
-# Dark Marketplace
+# UZQIZLAR
 
 Django + PostgreSQL asosida yozilgan xizmat e'lonlari platformasi. Interfeys qora rangda, mobilga mos, bosh sahifa vertikal scroll-snap feed bilan ishlaydi. Login qilmagan foydalanuvchiga anketa yaratish, like, favorit va kontakt ma'lumotlari cheklanadi.
 

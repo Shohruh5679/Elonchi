@@ -55,7 +55,7 @@ class Profile(models.Model):
 
     @staticmethod
     def build_public_id(user_id):
-        return f"DM{user_id:06d}"
+        return f"UZQIZLAR{user_id:06d}"
 
     def grant_ad_publish_permission(self, admin_user=None):
         self.can_publish_ads = True
