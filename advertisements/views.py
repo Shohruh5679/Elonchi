@@ -67,6 +67,25 @@ def telegram_profile_url(value, start=None):
     return f"{url}?start={start}" if start else url
 
 
+def ad_submission_telegram_link(request, ad):
+    admin_username = (getattr(settings, "ADMIN_TELEGRAM_USERNAME", "") or "").strip()
+    if admin_username:
+        return telegram_profile_url(admin_username)
+    username = (getattr(settings, "AD_SUBMISSION_TELEGRAM_USERNAME", "") or "").strip()
+    if username:
+        return telegram_profile_url(username, start=f"ad_{ad.pk}")
+    public_url = (getattr(settings, "PUBLIC_TELEGRAM_URL", "") or "").strip()
+    if public_url:
+        return public_url
+    query = urlencode(
+        {
+            "url": request.build_absolute_uri(ad.get_absolute_url()),
+            "text": f"Yangi anketa moderatsiyaga yuborildi: {ad.title}",
+        }
+    )
+    return f"https://t.me/share/url?{query}"
+
+
 class UserStateMixin:
     def add_user_state(self, context, ads):
         request = self.request
@@ -260,7 +279,7 @@ class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, Cr
         form.instance.contact_method = Advertisement.ContactMethod.BOTH
         form.instance.service_at_my_place = True
         form.instance.service_outcall = True
-        response = super().form_valid(form)
+        self.object = form.save()
         for index, image in enumerate(images):
             AdvertisementImage.objects.create(
                 advertisement=self.object,
@@ -269,7 +288,10 @@ class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, Cr
                 order=index,
             )
         messages.success(self.request, "Anketa moderatsiyaga yuborildi.")
-        return response
+        telegram_link = ad_submission_telegram_link(self.request, self.object)
+        if telegram_link and getattr(settings, "AD_SUBMISSION_REDIRECT_TO_TELEGRAM", True):
+            return redirect(telegram_link)
+        return redirect(self.get_success_url())
 
     def get_success_url(self):
         return reverse("advertisements:submitted", kwargs={"pk": self.object.pk})
@@ -287,22 +309,7 @@ class AdvertisementSubmittedView(LoginRequiredMixin, TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_telegram_link(self):
-        admin_username = getattr(settings, "ADMIN_TELEGRAM_USERNAME", "")
-        if admin_username:
-            return telegram_profile_url(admin_username)
-        username = getattr(settings, "AD_SUBMISSION_TELEGRAM_USERNAME", "")
-        if username:
-            return telegram_profile_url(username, start=f"ad_{self.ad.pk}")
-        public_url = getattr(settings, "PUBLIC_TELEGRAM_URL", "")
-        if public_url:
-            return public_url
-        query = urlencode(
-            {
-                "url": self.request.build_absolute_uri(self.ad.get_absolute_url()),
-                "text": f"Yangi anketa moderatsiyaga yuborildi: {self.ad.title}",
-            }
-        )
-        return f"https://t.me/share/url?{query}"
+        return ad_submission_telegram_link(self.request, self.ad)
 
     def get(self, request, *args, **kwargs):
         telegram_link = self.get_telegram_link()

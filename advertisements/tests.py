@@ -102,6 +102,19 @@ class AdvertisementTests(TestCase):
         self.assertEqual(ad.status, Advertisement.Status.PENDING)
         self.assertEqual(ad.images.count(), 1)
 
+    @override_settings(
+        ADMIN_TELEGRAM_USERNAME="admin_user",
+        AD_SUBMISSION_REDIRECT_TO_TELEGRAM=True,
+    )
+    def test_create_ad_redirects_directly_to_admin_telegram(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("advertisements:create"), self.ad_payload())
+        ad = Advertisement.objects.get(title="Professional xizmat")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "https://t.me/admin_user")
+        self.assertEqual(ad.status, Advertisement.Status.PENDING)
+        self.assertEqual(ad.images.count(), 1)
+
     @override_settings(AD_SUBMISSION_REDIRECT_TO_TELEGRAM=False)
     def test_create_ad_allows_negotiable_without_price(self):
         self.client.force_login(self.user)
