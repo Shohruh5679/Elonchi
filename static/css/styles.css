@@ -545,6 +545,15 @@ select:focus {
     align-items: center;
 }
 
+.contact-box a {
+    color: #2b8fca;
+    font-weight: 800;
+}
+
+.contact-box a:hover {
+    text-decoration: underline;
+}
+
 .mini-card,
 .package-card,
 .table-list article,

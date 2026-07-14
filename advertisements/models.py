@@ -1,5 +1,7 @@
 import mimetypes
+import re
 from pathlib import Path
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -9,6 +11,29 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.validators import validate_uz_phone
+
+
+TELEGRAM_USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
+TELEGRAM_HOSTS = {"t.me", "telegram.me", "www.t.me", "www.telegram.me"}
+
+
+def normalize_telegram_username(value):
+    value = (value or "").strip()
+    if not value:
+        return ""
+
+    if value.startswith(("https://", "http://")):
+        parsed = urlparse(value)
+        if parsed.netloc.lower() not in TELEGRAM_HOSTS:
+            return ""
+        value = parsed.path.strip("/").split("/", 1)[0]
+    elif value.lower().startswith(("t.me/", "telegram.me/")):
+        value = value.split("/", 1)[1]
+
+    username = value.strip().lstrip("@").split("?", 1)[0].strip("/")
+    if not TELEGRAM_USERNAME_RE.fullmatch(username):
+        return ""
+    return username
 
 
 class Category(models.Model):
@@ -156,6 +181,17 @@ class Advertisement(models.Model):
 
     def get_absolute_url(self):
         return reverse("advertisements:detail", kwargs={"pk": self.pk})
+
+    @property
+    def telegram_username(self):
+        return normalize_telegram_username(self.telegram)
+
+    @property
+    def telegram_url(self):
+        username = self.telegram_username
+        if not username:
+            return ""
+        return f"https://t.me/{username}"
 
     @property
     def premium_active(self):

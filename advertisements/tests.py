@@ -209,6 +209,19 @@ class AdvertisementTests(TestCase):
         self.assertContains(detail_response, "@owner")
         self.assertNotContains(detail_response, "Aloqa yashirilgan")
 
+    def test_detail_telegram_username_links_to_profile(self):
+        ad = self.create_approved_ad()
+        ad.telegram = "@Elmira01"
+        ad.save(update_fields=["telegram"])
+
+        response = self.client.get(reverse("advertisements:detail", args=[ad.pk]))
+
+        self.assertContains(
+            response,
+            '<a href="https://t.me/Elmira01" target="_blank" rel="noopener noreferrer">@Elmira01</a>',
+            html=True,
+        )
+
     def test_other_user_cannot_edit(self):
         ad = self.create_approved_ad()
         self.client.force_login(self.other)

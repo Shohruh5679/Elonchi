@@ -45,7 +45,11 @@
         <div class="contact-box">
             <strong>Aloqa:</strong>
             <span>{{ ad.phone }}</span>
-            {% if ad.telegram %}<span>@{{ ad.telegram }}</span>{% endif %}
+            {% if ad.telegram_url %}
+                <a href="{{ ad.telegram_url }}" target="_blank" rel="noopener noreferrer">@{{ ad.telegram_username }}</a>
+            {% elif ad.telegram %}
+                <span>@{{ ad.telegram }}</span>
+            {% endif %}
         </div>
 
         <div class="action-row">
