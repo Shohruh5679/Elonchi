@@ -13,6 +13,13 @@
     <meta property="og:title" content="{% block og_title %}UZQIZLAR{% endblock %}">
     <meta property="og:description" content="{% block og_description %}O'zbekiston bo'yicha tanishuv va xizmat anketalari.{% endblock %}">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    {% block og_image %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/favicon.png' %}">
+    <meta property="og:image:width" content="512">
+    <meta property="og:image:height" content="512">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/favicon.png' %}">
+    {% endblock %}
     <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon.png' %}">
