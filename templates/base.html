@@ -15,13 +15,14 @@
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     {% block og_image %}
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/favicon.png' %}">
-    <meta property="og:image:width" content="512">
-    <meta property="og:image:height" content="512">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/favicon.png' %}">
     {% endblock %}
     <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48x48.png' %}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon.png' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
