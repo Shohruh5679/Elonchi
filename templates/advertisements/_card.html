@@ -21,11 +21,7 @@
         <div class="classic-card-info">
             <div class="info-line phone-line">
                 <span class="info-icon phone-icon"></span>
-                {% if user.is_authenticated %}
-                    <strong>{{ ad.phone }}</strong>
-                {% else %}
-                    <a href="{% url 'accounts:login' %}?next={{ request.path }}">Login qiling</a>
-                {% endif %}
+                <strong>{{ ad.phone }}</strong>
             </div>
             <div class="info-line"><span class="info-arrow"></span><span>Yosh:</span><strong>{{ ad.age|default:"-" }}</strong></div>
             <div class="info-line"><span class="info-arrow"></span><span>Bo'yi:</span><strong>{{ ad.height }}</strong></div>

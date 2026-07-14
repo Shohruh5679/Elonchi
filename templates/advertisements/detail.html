@@ -2,6 +2,10 @@
 {% load static %}
 
 {% block title %}{{ ad.title }} | UZQIZLAR{% endblock %}
+{% block meta_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ ad.title }} | UZQIZLAR{% endblock %}
+{% block og_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
 
 {% block content %}
 <section class="detail-layout">
@@ -39,14 +43,9 @@
         </div>
 
         <div class="contact-box">
-            {% if user.is_authenticated %}
-                <strong>Aloqa:</strong>
-                <span>{{ ad.phone }}</span>
-                {% if ad.telegram %}<span>@{{ ad.telegram }}</span>{% endif %}
-            {% else %}
-                <strong>Aloqa yashirilgan</strong>
-                <a href="{% url 'accounts:login' %}?next={{ request.path }}">Login qiling</a>
-            {% endif %}
+            <strong>Aloqa:</strong>
+            <span>{{ ad.phone }}</span>
+            {% if ad.telegram %}<span>@{{ ad.telegram }}</span>{% endif %}
         </div>
 
         <div class="action-row">

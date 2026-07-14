@@ -195,6 +195,20 @@ class AdvertisementTests(TestCase):
         response = self.client.get(reverse("advertisements:search"), {"region": "Toshkent", "min_age": 20})
         self.assertContains(response, ad.title)
 
+    def test_contacts_are_visible_to_anonymous_visitors(self):
+        ad = self.create_approved_ad()
+        ad.telegram = "owner"
+        ad.save(update_fields=["telegram"])
+
+        home_response = self.client.get(reverse("advertisements:home"))
+        self.assertContains(home_response, ad.phone)
+        self.assertNotContains(home_response, "Login qiling")
+
+        detail_response = self.client.get(reverse("advertisements:detail", args=[ad.pk]))
+        self.assertContains(detail_response, ad.phone)
+        self.assertContains(detail_response, "@owner")
+        self.assertNotContains(detail_response, "Aloqa yashirilgan")
+
     def test_other_user_cannot_edit(self):
         ad = self.create_approved_ad()
         self.client.force_login(self.other)
