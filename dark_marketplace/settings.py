@@ -227,7 +227,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 PAYMENT_TELEGRAM_USERNAME = os.getenv("PAYMENT_TELEGRAM_USERNAME", "")
 PUBLIC_TELEGRAM_URL = os.getenv(
     "PUBLIC_TELEGRAM_URL",
-    "https://t.me/+9tgUdiumXzA4MTZi",
+    "https://telegram.me/+9tgUdiumXzA4MTZi",
 ).strip()
 DEFAULT_ADMIN_TELEGRAM_USERNAME = os.getenv(
     "DEFAULT_ADMIN_TELEGRAM_USERNAME",

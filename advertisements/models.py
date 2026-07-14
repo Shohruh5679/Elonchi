@@ -191,7 +191,7 @@ class Advertisement(models.Model):
         username = self.telegram_username
         if not username:
             return ""
-        return f"https://t.me/{username}"
+        return f"https://telegram.me/{username}"
 
     @property
     def premium_active(self):

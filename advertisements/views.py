@@ -17,7 +17,14 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, T
 from interactions.models import AdvertisementView, Favorite, Like
 from .filters import AdvertisementFilter
 from .forms import AdvertisementForm, ReportForm
-from .models import Advertisement, AdvertisementImage, Category, Report, validate_ad_image
+from .models import (
+    Advertisement,
+    AdvertisementImage,
+    Category,
+    Report,
+    normalize_telegram_username,
+    validate_ad_image,
+)
 
 
 ADVERTISEMENT_FORM_STEP_FIELDS = {
@@ -57,14 +64,10 @@ def client_ip(request):
 
 
 def telegram_profile_url(value, start=None):
-    value = (value or "").strip()
-    if not value:
+    username = normalize_telegram_username(value)
+    if not username:
         return ""
-    if value.startswith(("https://", "http://")):
-        base_url = value.split("?", 1)[0].rstrip("/")
-        return f"{base_url}?start={start}" if start else base_url
-    username = value.lstrip("@")
-    url = f"https://t.me/{username}"
+    url = f"https://telegram.me/{username}"
     return f"{url}?start={start}" if start else url
 
 
@@ -84,7 +87,7 @@ def ad_submission_telegram_link(request, ad):
             "text": f"Yangi anketa moderatsiyaga yuborildi: {ad.title}",
         }
     )
-    return f"https://t.me/share/url?{query}"
+    return f"https://telegram.me/share/url?{query}"
 
 
 class UserStateMixin:

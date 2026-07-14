@@ -111,7 +111,7 @@ class AdvertisementTests(TestCase):
         response = self.client.post(reverse("advertisements:create"), self.ad_payload())
         ad = Advertisement.objects.get(title="Professional xizmat")
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], "https://t.me/admin_user")
+        self.assertEqual(response["Location"], "https://telegram.me/admin_user")
         self.assertEqual(ad.status, Advertisement.Status.PENDING)
         self.assertEqual(ad.images.count(), 1)
 
@@ -218,7 +218,7 @@ class AdvertisementTests(TestCase):
 
         self.assertContains(
             response,
-            '<a href="https://t.me/Elmira01" target="_blank" rel="noopener noreferrer">@Elmira01</a>',
+            '<a href="https://telegram.me/Elmira01" target="_blank" rel="noopener noreferrer">@Elmira01</a>',
             html=True,
         )
 
@@ -274,7 +274,7 @@ class AdvertisementTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("advertisements:submitted", args=[ad.pk]))
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], "https://t.me/admin_user")
+        self.assertEqual(response["Location"], "https://telegram.me/admin_user")
 
     @override_settings(ADMIN_TELEGRAM_USERNAME="https://t.me/admin_user")
     def test_submitted_accepts_admin_telegram_url(self):
@@ -282,4 +282,4 @@ class AdvertisementTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("advertisements:submitted", args=[ad.pk]))
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], "https://t.me/admin_user")
+        self.assertEqual(response["Location"], "https://telegram.me/admin_user")
