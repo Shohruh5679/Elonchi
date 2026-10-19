@@ -13,7 +13,7 @@ class Profile(models.Model):
         related_name="profile",
     )
     public_id = models.CharField(
-        max_length=16,
+        max_length=24,
         unique=True,
         db_index=True,
         blank=True,
@@ -33,7 +33,7 @@ class Profile(models.Model):
     can_publish_ads = models.BooleanField(
         default=False,
         db_index=True,
-        verbose_name="Anketani hammaga ko'rsatish ruxsati",
+        verbose_name="E'lonni hammaga ko'rsatish ruxsati",
     )
     publish_permission_granted_at = models.DateTimeField(blank=True, null=True)
     publish_permission_granted_by = models.ForeignKey(
@@ -61,7 +61,7 @@ class Profile(models.Model):
 
     @staticmethod
     def build_public_id(user_id):
-        return f"UZQIZLAR{user_id:06d}"
+        return f"BOZORJOY{user_id:06d}"
 
     def grant_ad_publish_permission(self, admin_user=None):
         self.can_publish_ads = True

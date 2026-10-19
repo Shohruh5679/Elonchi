@@ -6,7 +6,7 @@ class SeoTests(TestCase):
     def test_home_page_uses_current_site_title(self):
         response = self.client.get(reverse("advertisements:home"))
 
-        self.assertContains(response, "<title>UZQIZLAR: Bosh sahifa</title>", html=True)
+        self.assertContains(response, "<title>BozorJoy: Bosh sahifa</title>", html=True)
         self.assertContains(response, 'meta name="description"')
         self.assertNotContains(response, "Dark Market")
 

@@ -5,7 +5,7 @@
 {% block content %}
 <section class="panel">
     <h1>Premium paketlar</h1>
-    <p class="muted">Premium faqat admin orqali aktiv qilinadi. To'lovni admin bilan kelishasiz, admin tasdiqlagandan keyin anketa yuqoriroqda chiqadi.</p>
+    <p class="muted">Premium faqat admin orqali aktiv qilinadi. To'lovni admin bilan kelishasiz, admin tasdiqlagandan keyin e'lon yuqoriroqda chiqadi.</p>
     {% if is_payment_admin %}
         <div class="split-actions">
             <a class="btn ghost" href="{% url 'admin:payments_premiumpackage_changelist' %}">Tariflarni admin panelda o'zgartirish</a>
@@ -39,7 +39,7 @@
 {% else %}
     <section class="panel narrow">
         <h2>To'lov admin orqali</h2>
-        <p class="muted">Premium qilish uchun admin bilan Telegram orqali bog'laning. Admin to'lovni qabul qilib, anketangizni premiumga o'tkazadi.</p>
+        <p class="muted">Premium qilish uchun admin bilan Telegram orqali bog'laning. Admin to'lovni qabul qilib, e'loningizni premiumga o'tkazadi.</p>
         {% if admin_telegram_link %}
             <a class="btn primary" href="{{ admin_telegram_link }}" target="_blank" rel="noopener">Admin bilan bog'lanish</a>
         {% else %}

@@ -1,54 +1,53 @@
 {% extends "base.html" %}
 
-{% block title %}{% if object %}Anketani tahrirlash{% else %}Yangi anketa{% endif %}{% endblock %}
+{% block title %}{% if object %}E'lonni tahrirlash{% else %}Yangi e'lon{% endif %}{% endblock %}
 
 {% block content %}
 <section class="panel narrow">
-    <h1>{% if object %}Anketani tahrirlash{% else %}Yangi anketa{% endif %}</h1>
+    <h1>{% if object %}E'lonni tahrirlash{% else %}Yangi e'lon{% endif %}</h1>
     <form method="post" enctype="multipart/form-data" class="stack-form stepper-form" id="adForm" data-initial-step="{{ active_step }}" novalidate>
         {% csrf_token %}
+        {{ category_kinds|json_script:"category-kinds" }}
         {{ form.non_field_errors }}
         <div class="step-dots" aria-hidden="true">
             <span class="{% if active_step >= 1 %}active{% endif %}"></span><span class="{% if active_step >= 2 %}active{% endif %}"></span><span class="{% if active_step >= 3 %}active{% endif %}"></span><span class="{% if active_step >= 4 %}active{% endif %}"></span>
         </div>
 
-        <div class="step-label" aria-live="polite"><span data-step-label>Asosiy ma'lumotlar</span><span data-step-count>1 / 4</span></div>
+        <div class="step-label" aria-live="polite"><span data-step-label>E'lon haqida</span><span data-step-count>1 / 4</span></div>
+
 
         <section class="form-step {% if active_step == 1 %}active{% endif %}" data-step="1">
-            <h2>Asosiy ma'lumotlar</h2>
-            <div class="form-grid">
-                <div class="form-field">{{ form.first_name.label_tag }} {{ form.first_name }} {{ form.first_name.errors }}</div>
-                <div class="form-field">{{ form.last_name.label_tag }} {{ form.last_name }} {{ form.last_name.errors }}</div>
-                <div class="form-field">{{ form.age.label_tag }} {{ form.age }} {{ form.age.errors }}</div>
-                <div class="form-field">{{ form.birth_date.label_tag }} {{ form.birth_date }} {{ form.birth_date.errors }}</div>
-                <div class="form-field">{{ form.gender.label_tag }} {{ form.gender }} {{ form.gender.errors }}</div>
-                <div class="form-field">{{ form.height.label_tag }} {{ form.height }} {{ form.height.errors }}</div>
-                <div class="form-field">{{ form.weight.label_tag }} {{ form.weight }} {{ form.weight.errors }}</div>
-                <div class="form-field">{{ form.bust_size.label_tag }} {{ form.bust_size }} {{ form.bust_size.errors }}</div>
-                <div class="form-field">{{ form.region.label_tag }} {{ form.region }} {{ form.region.errors }}</div>
-                <div class="form-field">{{ form.city.label_tag }} {{ form.city }} {{ form.city.errors }}</div>
-                <div class="form-field">{{ form.phone.label_tag }} {{ form.phone }} {{ form.phone.errors }}</div>
-                <div class="form-field">{{ form.telegram.label_tag }} {{ form.telegram }} {{ form.telegram.errors }}</div>
-            </div>
+            <h2>E'lon haqida</h2>
+            <p class="muted">Nimani taklif qilyapsiz? Aniq sarlavha va tavsif xaridorga tanlashda yordam beradi.</p>
+            <div class="form-grid"><div class="form-field">{{ form.title.label_tag }} {{ form.title }} {{ form.title.errors }}</div>
+<div class="form-field">{{ form.category.label_tag }} {{ form.category }} {{ form.category.errors }}</div>
+<div class="form-field">{{ form.listing_type.label_tag }} {{ form.listing_type }} {{ form.listing_type.errors }}</div>
+<div class="form-field">{{ form.condition.label_tag }} {{ form.condition }} {{ form.condition.errors }}</div>
+<div class="form-field">{{ form.short_description.label_tag }} {{ form.short_description }} {{ form.short_description.errors }}</div>
+<div class="form-field">{{ form.description.label_tag }} {{ form.description }} {{ form.description.errors }}</div></div>
+            <fieldset class="category-fields" data-category-kind="property"><legend>Uy-joy tafsilotlari</legend><div class="form-grid"><div class="form-field">{{ form.property_area.label_tag }} {{ form.property_area }} {{ form.property_area.errors }}</div>
+<div class="form-field">{{ form.rooms.label_tag }} {{ form.rooms }} {{ form.rooms.errors }}</div></div></fieldset>
+            <fieldset class="category-fields" data-category-kind="vehicle"><legend>Transport tafsilotlari</legend><div class="form-grid"><div class="form-field">{{ form.vehicle_make.label_tag }} {{ form.vehicle_make }} {{ form.vehicle_make.errors }}</div>
+<div class="form-field">{{ form.vehicle_model.label_tag }} {{ form.vehicle_model }} {{ form.vehicle_model.errors }}</div>
+<div class="form-field">{{ form.vehicle_year.label_tag }} {{ form.vehicle_year }} {{ form.vehicle_year.errors }}</div>
+<div class="form-field">{{ form.mileage.label_tag }} {{ form.mileage }} {{ form.mileage.errors }}</div></div></fieldset>
         </section>
-
         <section class="form-step {% if active_step == 2 %}active{% endif %}" data-step="2">
-            <h2>E'lon ma'lumotlari</h2>
-            <div class="form-grid">
-                <div class="form-field">{{ form.title.label_tag }} {{ form.title }} {{ form.title.errors }}</div>
-                <div class="form-field">{{ form.short_description.label_tag }} {{ form.short_description }} {{ form.short_description.errors }}</div>
-                <div class="form-field form-field-wide">{{ form.description.label_tag }} {{ form.description }} {{ form.description.errors }}</div>
-                <div class="form-field">{{ form.category.label_tag }} {{ form.category }} {{ form.category.errors }}</div>
-                <div class="form-field">{{ form.hourly_price.label_tag }} {{ form.hourly_price }} {{ form.hourly_price.errors }}</div>
-                <div class="form-field">{{ form.daily_price.label_tag }} {{ form.daily_price }} {{ form.daily_price.errors }}</div>
-                <div class="form-field">{{ form.night_price.label_tag }} {{ form.night_price }} {{ form.night_price.errors }}</div>
-                <label class="checkbox-line form-field-wide">{{ form.negotiable }} {{ form.negotiable.label }}</label>
-            </div>
+            <h2>Narx va aloqa</h2><div class="form-grid"><div class="form-field">{{ form.price.label_tag }} {{ form.price }} {{ form.price.errors }}</div>
+<div class="form-field">{{ form.currency.label_tag }} {{ form.currency }} {{ form.currency.errors }}</div>
+<div class="form-field">{{ form.price_unit.label_tag }} {{ form.price_unit }} {{ form.price_unit.errors }}</div>
+<div class="form-field">{{ form.contact_name.label_tag }} {{ form.contact_name }} {{ form.contact_name.errors }}</div>
+<div class="form-field">{{ form.region.label_tag }} {{ form.region }} {{ form.region.errors }}</div>
+<div class="form-field">{{ form.city.label_tag }} {{ form.city }} {{ form.city.errors }}</div>
+<div class="form-field">{{ form.phone.label_tag }} {{ form.phone }} {{ form.phone.errors }}</div>
+<div class="form-field">{{ form.telegram.label_tag }} {{ form.telegram }} {{ form.telegram.errors }}</div>
+<div class="form-field">{{ form.contact_method.label_tag }} {{ form.contact_method }} {{ form.contact_method.errors }}</div><label class="checkbox-line form-field-wide">{{ form.negotiable }} {{ form.negotiable.label }}</label></div>
+            <p class="muted">Tanlagan aloqa usulingiz bo'yicha kontakt e'lon sahifasida ochiq ko'rsatiladi.</p>
         </section>
 
         <section class="form-step {% if active_step == 3 %}active{% endif %}" data-step="3">
             <h2>Rasmlar</h2>
-            <label for="id_images">Anketa rasmlarini tanlang</label>
+            <label for="id_images">E'lon rasmlarini tanlang</label>
             <input id="id_images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple data-preview="#imagePreview" aria-describedby="imageHelp" {% if not object %}required{% endif %}>
             {% if image_error %}<ul class="errorlist"><li>{{ image_error }}</li></ul>{% endif %}
             <p class="muted" id="imageHelp">Kamida 1 ta, maksimum 10 ta JPG, PNG yoki WEBP rasm. Har biri 5MB gacha.</p>
@@ -67,7 +66,7 @@
 
         <section class="form-step {% if active_step == 4 %}active{% endif %}" data-step="4">
             <h2>Tasdiqlash</h2>
-            <p class="muted">Ma'lumotlarni tekshirib chiqing. Yuborilgandan keyin anketa moderatsiyaga tushadi.</p>
+            <p class="muted">Ma'lumotlarni tekshirib chiqing. Yuborilgandan keyin e'lon moderatsiyaga tushadi.</p>
             <label class="checkbox-line">{{ form.terms }} <span><a class="text-link" href="{% url 'core:terms' %}" target="_blank" rel="noopener">Foydalanish shartlariga</a> roziman</span></label>
             {{ form.terms.errors }}
         </section>

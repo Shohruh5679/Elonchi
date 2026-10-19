@@ -122,7 +122,7 @@ class PremiumOrderDetailView(LoginRequiredMixin, DetailView):
             context["telegram_link"] = f"{base_url}?start=pay_{self.object.order_code}"
         context["payment_message"] = (
             f"Premium to'lov: {self.object.order_code}. "
-            f"Anketa: {self.object.advertisement.title}. "
+            f"E'lon: {self.object.advertisement.title}. "
             f"Paket: {self.object.package.name}."
         )
         return context

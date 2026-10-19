@@ -96,7 +96,7 @@ async def confirm_payment(message: Message, order_code):
 
 async def confirm_ad_submission(message: Message, ad_id):
     await message.answer(
-        f"Anketa #{ad_id} qabul qilindi. Admin tekshirgandan keyin saytga joylanadi."
+        f"E'lon #{ad_id} qabul qilindi. Admin tekshirgandan keyin saytga joylanadi."
     )
 
 

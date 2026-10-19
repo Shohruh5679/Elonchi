@@ -22,8 +22,8 @@ class AdvertisementImageInline(admin.TabularInline):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "is_active", "created_at")
-    list_filter = ("is_active",)
+    list_display = ("name", "slug", "kind", "sort_order", "is_active")
+    list_filter = ("is_active", "kind")
     search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
 
@@ -32,7 +32,7 @@ class CategoryAdmin(admin.ModelAdmin):
 class AdvertisementAdmin(admin.ModelAdmin):
     list_display = (
         "image_preview",
-        "first_name",
+        "title",
         "owner",
         "owner_public_id",
         "owner_publish_access",
@@ -52,8 +52,7 @@ class AdvertisementAdmin(admin.ModelAdmin):
         "created_at",
     )
     search_fields = (
-        "first_name",
-        "last_name",
+        "contact_name",
         "title",
         "owner__profile__public_id",
         "owner__username",
@@ -78,63 +77,13 @@ class AdvertisementAdmin(admin.ModelAdmin):
     ]
 
     fieldsets = (
-        ("Owner", {"fields": ("owner",)}),
-        (
-            "Asosiy ma'lumot",
-            {
-                "fields": (
-                    "first_name",
-                    "last_name",
-                    "age",
-                    "birth_date",
-                    "gender",
-                    "height",
-                    "weight",
-                    "bust_size",
-                    "region",
-                    "city",
-                    "phone",
-                    "telegram",
-                )
-            },
-        ),
-        (
-            "E'lon",
-            {
-                "fields": (
-                    "title",
-                    "short_description",
-                    "description",
-                    "category",
-                    "hourly_price",
-                    "daily_price",
-                    "night_price",
-                    "negotiable",
-                    "service_at_my_place",
-                    "service_outcall",
-                    "working_hours",
-                    "available_days",
-                    "location_text",
-                    "contact_method",
-                )
-            },
-        ),
-        (
-            "Moderatsiya",
-            {"fields": ("status", "rejection_reason", "published_at")},
-        ),
-        (
-            "Premium va statistika",
-            {
-                "fields": (
-                    "is_premium",
-                    "premium_until",
-                    "views_count",
-                    "likes_count",
-                    "favorites_count",
-                )
-            },
-        ),
+        ("E'lon", {"fields": ("owner", "title", "category", "listing_type", "short_description", "description", "condition")}),
+        ("Narx", {"fields": ("price", "currency", "price_unit", "negotiable")}),
+        ("Uy-joy", {"fields": ("property_area", "rooms")}),
+        ("Transport", {"fields": ("vehicle_make", "vehicle_model", "vehicle_year", "mileage")}),
+        ("Manzil va aloqa", {"fields": ("contact_name", "region", "city", "phone", "telegram", "contact_method")}),
+        ("Moderatsiya", {"fields": ("status", "rejection_reason", "published_at")}),
+        ("Premium va statistika", {"fields": ("is_premium", "premium_until", "views_count", "likes_count", "favorites_count")}),
         ("Sana", {"fields": ("created_at", "updated_at")}),
     )
 

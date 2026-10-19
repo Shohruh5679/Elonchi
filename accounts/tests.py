@@ -32,7 +32,7 @@ class AccountTests(TestCase):
         self.assertEqual(user.last_name, "")
         self.assertEqual(user.email, "")
         self.assertEqual(user.profile.phone, "+998901112233")
-        self.assertEqual(user.profile.public_id, f"UZQIZLAR{user.id:06d}")
+        self.assertEqual(user.profile.public_id, f"BOZORJOY{user.id:06d}")
         self.assertFalse(user.profile.can_publish_ads)
         self.assertIn("_auth_user_id", self.client.session)
 

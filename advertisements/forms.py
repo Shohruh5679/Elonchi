@@ -1,52 +1,26 @@
 from django import forms
-from django.utils import timezone
-
-from .models import Advertisement, AdvertisementImage, Report, validate_ad_image
+from .models import Advertisement, AdvertisementImage, Category, Report, validate_ad_image
 
 
 class AdvertisementForm(forms.ModelForm):
     terms = forms.BooleanField(label="Foydalanish shartlariga roziman")
+    description = forms.CharField(label="Batafsil tavsif", max_length=8000, widget=forms.Textarea(attrs={"rows": 5}))
 
     class Meta:
         model = Advertisement
-        fields = [
-            "first_name",
-            "last_name",
-            "age",
-            "birth_date",
-            "gender",
-            "height",
-            "weight",
-            "bust_size",
-            "region",
-            "city",
-            "phone",
-            "telegram",
-            "title",
-            "short_description",
-            "description",
-            "category",
-            "hourly_price",
-            "daily_price",
-            "night_price",
-            "negotiable",
-            "terms",
-        ]
+        fields = ["title", "category", "listing_type", "short_description", "description",
+                  "condition", "price", "currency", "price_unit", "negotiable",
+                  "property_area", "rooms", "vehicle_make", "vehicle_model", "vehicle_year", "mileage",
+                  "contact_name", "region", "city", "phone", "telegram", "contact_method", "terms"]
         widgets = {
-            "birth_date": forms.DateInput(attrs={"type": "date"}),
+            "title": forms.TextInput(attrs={"placeholder": "Masalan, 2 xonali kvartira yoki Chevrolet Cobalt"}),
+            "contact_name": forms.TextInput(attrs={"autocomplete": "name"}),
             "phone": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "+998901234567"}),
             "description": forms.Textarea(attrs={"rows": 5}),
             "short_description": forms.Textarea(attrs={"rows": 3}),
         }
         labels = {
-            "first_name": "Ism",
-            "last_name": "Familiya",
-            "age": "Yosh",
-            "birth_date": "Tug'ilgan sana",
-            "gender": "Jinsi",
-            "height": "Bo'yi",
-            "weight": "Vazni",
-            "bust_size": "Ko'krak o'lchami",
+            "contact_name": "Sotuvchi yoki tashkilot nomi",
             "region": "Viloyat",
             "city": "Shahar yoki tuman",
             "phone": "Telefon raqam",
@@ -55,33 +29,32 @@ class AdvertisementForm(forms.ModelForm):
             "short_description": "Qisqa tavsif",
             "description": "To'liq tavsif",
             "category": "Kategoriya",
-            "hourly_price": "Xizmat narxi (so'm)",
-            "daily_price": "1 soat narxi (so'm)",
-            "night_price": "Tun narxi (so'm)",
+            "listing_type": "E'lon turi", "price": "Narx", "currency": "Valyuta",
+            "price_unit": "Narx davri", "condition": "Holati",
+            "property_area": "Maydon (m²)", "rooms": "Xonalar soni",
+            "vehicle_make": "Avtomobil markasi", "vehicle_model": "Modeli",
+            "vehicle_year": "Ishlab chiqarilgan yili", "mileage": "Yurgan masofa (km)",
+            "contact_method": "Bog'lanish usuli",
             "negotiable": "Narx kelishiladi",
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].queryset = Category.objects.filter(is_active=True)
+        self.fields["contact_name"].required = True
+        for name in ("price", "property_area"):
+            self.fields[name].widget.attrs["inputmode"] = "decimal"
+
     def clean(self):
         cleaned = super().clean()
-        born = cleaned.get("birth_date")
-        if born:
-            today = timezone.localdate()
-            age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
-            if not 18 <= age <= 100:
-                self.add_error("birth_date", "Yosh 18 va 100 oralig'ida bo'lishi kerak.")
-            elif cleaned.get("age") and cleaned["age"] != age:
-                self.add_error("age", "Yosh tug'ilgan sanaga mos kelmaydi.")
-            else:
-                cleaned["age"] = age
-        if not cleaned.get("age") and not cleaned.get("birth_date"):
-            self.add_error("age", "Yosh yoki tug'ilgan sanani kiriting.")
-        if not (
-            cleaned.get("hourly_price")
-            or cleaned.get("daily_price")
-            or cleaned.get("night_price")
-            or cleaned.get("negotiable")
-        ):
-            self.add_error("hourly_price", "Narx kiriting yoki 'Narx kelishiladi'ni belgilang.")
+        category = cleaned.get("category")
+        if category:
+            if category.kind != Category.Kind.PROPERTY:
+                cleaned.update(property_area=None, rooms=None)
+            if category.kind != Category.Kind.VEHICLE:
+                cleaned.update(vehicle_make="", vehicle_model="", vehicle_year=None, mileage=None)
+            if category.kind in {Category.Kind.JOB, Category.Kind.SERVICE}:
+                cleaned["condition"] = ""
         return cleaned
 
 

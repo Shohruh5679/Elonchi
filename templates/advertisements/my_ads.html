@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Mening anketalarim{% endblock %}
+{% block title %}Mening e'lonlarim{% endblock %}
 
 {% block content %}
 <section class="panel">
     <div class="section-head">
-        <h1>Mening anketalarim</h1>
-        <a class="btn primary" href="{% url 'advertisements:create' %}">Yangi anketa</a>
+        <h1>Mening e'lonlarim</h1>
+        <a class="btn primary" href="{% url 'advertisements:create' %}">Yangi e'lon</a>
     </div>
     <div class="table-list">
         {% for ad in ads %}
@@ -21,7 +21,7 @@
                 </div>
             </article>
         {% empty %}
-            <p class="muted">Sizda hali anketa yo'q.</p>
+            <p class="muted">Sizda hali e'lon yo'q.</p>
         {% endfor %}
     </div>
 </section>

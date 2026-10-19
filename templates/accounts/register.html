@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Ro'yxatdan o'tish | UZQIZLAR{% endblock %}
+{% block title %}Ro'yxatdan o'tish | BozorJoy{% endblock %}
 {% block content %}
 <section class="auth-shell">
-    <div class="auth-intro"><span class="eyebrow">BIRINCHI QADAMNI QO'YING</span><h1>Yangi imkoniyatlar<br><span class="accent-text">sizni kutmoqda.</span></h1><p>O'z profilingizni yarating. Yoqtirgan anketalaringizni saqlang va istalgan payt ularga qayting.</p><div class="auth-benefits"><span>{% include "components/icon.html" with name="bookmark" %} Yoqtirganlaringiz doim yoningizda</span><span>{% include "components/icon.html" with name="user" %} Profilingizni o'zingiz boshqaring</span><span>{% include "components/icon.html" with name="spark" %} O'z anketangizni e'lon qiling</span></div></div>
+    <div class="auth-intro"><span class="eyebrow">BIRINCHI QADAMNI QO'YING</span><h1>Yangi imkoniyatlar<br><span class="accent-text">sizni kutmoqda.</span></h1><p>O'z profilingizni yarating. Yoqtirgan e'lonlaringizni saqlang va istalgan payt ularga qayting.</p><div class="auth-benefits"><span>{% include "components/icon.html" with name="bookmark" %} Yoqtirganlaringiz doim yoningizda</span><span>{% include "components/icon.html" with name="user" %} Profilingizni o'zingiz boshqaring</span><span>{% include "components/icon.html" with name="spark" %} Mahsulot yoki xizmatingizni joylang</span></div></div>
     <form method="post" class="panel auth-card stack-form">
-        {% csrf_token %}<div class="form-heading"><span class="eyebrow">TANISHISHNI BOSHLAYMIZ</span><h2>Hisob yaratish</h2><p class="muted">Bir necha ma'lumot bilan boshlang.</p></div>{{ form.non_field_errors }}
+        {% csrf_token %}<div class="form-heading"><span class="eyebrow">BOZORJOYGA XUSH KELIBSIZ</span><h2>Hisob yaratish</h2><p class="muted">Bir necha ma'lumot bilan boshlang.</p></div>{{ form.non_field_errors }}
         <div class="form-grid">
             <div class="form-field">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</div>
             <div class="form-field">{{ form.phone.label_tag }}{{ form.phone }}<small class="field-help">+998901234567 formatida</small>{{ form.phone.errors }}</div>

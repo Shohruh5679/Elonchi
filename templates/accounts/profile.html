@@ -20,7 +20,7 @@
             <span>Email: {{ user.email }}</span>
             <span>Ro'yxatdan o'tgan: {{ user.date_joined|date:"d.m.Y" }}</span>
             <span>Status: {% if profile.telegram_verified %}Telegram tasdiqlangan{% else %}Tasdiqlanmagan{% endif %}</span>
-            <span>Anketa ruxsati: {% if profile.can_publish_ads %}Berilgan{% else %}Admin tasdiqlashi kerak{% endif %}</span>
+            <span>E'lon ruxsati: {% if profile.can_publish_ads %}Berilgan{% else %}Admin tasdiqlashi kerak{% endif %}</span>
         </div>
         <div class="split-actions wrap">
             <a class="btn ghost" href="{% url 'accounts:profile_edit' %}">Profilni tahrirlash</a>
@@ -31,7 +31,7 @@
     </aside>
 
     <section class="panel">
-        <h2>Anketalar</h2>
+        <h2>E'lonlar</h2>
         <div class="table-list">
             {% for ad in ads %}
                 <article>
@@ -42,7 +42,7 @@
                     <a class="btn ghost" href="{{ ad.get_absolute_url }}">Ko'rish</a>
                 </article>
             {% empty %}
-                <p class="muted">Anketalar yo'q.</p>
+                <p class="muted">E'lonlar yo'q.</p>
             {% endfor %}
         </div>
 

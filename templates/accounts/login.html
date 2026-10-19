@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Hisobga kirish | UZQIZLAR{% endblock %}
+{% block title %}Hisobga kirish | BozorJoy{% endblock %}
 {% block content %}
 <section class="auth-shell">
-    <div class="auth-intro"><span class="eyebrow">YANA UCHRASHGANIMIZDAN XURSANDMIZ</span><h1>Sizning olamingiz.<br><span class="accent-text">Sizning tanlovingiz.</span></h1><p>Saqlangan anketalar, yangi tanishuvlar va barcha imkoniyatlar bir joyda.</p><div class="auth-emblem" aria-hidden="true">{% include "components/icon.html" with name="spark" %}</div></div>
+    <div class="auth-intro"><span class="eyebrow">YANA UCHRASHGANIMIZDAN XURSANDMIZ</span><h1>Sizning olamingiz.<br><span class="accent-text">Sizning tanlovingiz.</span></h1><p>Saqlangan e'lonlar, qulay xaridlar va barcha imkoniyatlar bir joyda.</p><div class="auth-emblem" aria-hidden="true">{% include "components/icon.html" with name="spark" %}</div></div>
     <form method="post" class="panel auth-card stack-form">
         {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
         <div class="form-heading"><span class="eyebrow">XUSH KELIBSIZ</span><h2>Hisobga kirish</h2><p class="muted">Davom etish uchun ma'lumotlaringizni kiriting.</p></div>

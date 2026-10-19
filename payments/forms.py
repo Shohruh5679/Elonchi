@@ -35,7 +35,7 @@ class PremiumActivateForm(forms.Form):
         super().__init__(*args, **kwargs)
         if user is not None and user.is_staff:
             self.fields["advertisement"].queryset = Advertisement.objects.filter(
-                status=Advertisement.Status.APPROVED
+                status=Advertisement.Status.APPROVED, category__is_active=True
             ).select_related("owner", "category")
 
     def clean(self):

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% load static ui %}
 
-{% block title %}{{ ad.title }} | UZQIZLAR{% endblock %}
+{% block title %}{{ ad.title }} | BozorJoy{% endblock %}
 {% block meta_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_title %}{{ ad.title }} | UZQIZLAR{% endblock %}
+{% block og_title %}{{ ad.title }} | BozorJoy{% endblock %}
 {% block og_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
 
 {% block content %}
-<nav class="breadcrumb-line" aria-label="Sahifa yo'li"><a href="{% url 'advertisements:home' %}">Bosh sahifa</a>{% include "components/icon.html" with name="chevron" %}<span>Anketa</span></nav>
+<nav class="breadcrumb-line" aria-label="Sahifa yo'li"><a href="{% url 'advertisements:home' %}">Bosh sahifa</a>{% include "components/icon.html" with name="chevron" %}<span>E'lon</span></nav>
 <section class="detail-layout">
-    <div class="gallery" aria-label="Anketa rasmlari" tabindex="0">
+    <div class="gallery" aria-label="E'lon rasmlari" tabindex="0">
         {% for image in ad.images.all %}
             <img src="{{ image.display_url }}" alt="{{ ad.title }}" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
         {% empty %}
@@ -22,44 +22,35 @@
             {% if ad.premium_active %}<span class="badge premium">Premium</span>{% endif %}
             {% if ad.owner_verified %}<span class="badge verified">Tasdiqlangan profil</span>{% endif %}
         </div>
-        <h1>{{ ad.first_name }} {{ ad.last_name }}{% if ad.age %}, {{ ad.age }}{% endif %}</h1>
-        <p class="muted">{{ ad.region }}, {{ ad.city }} - {{ ad.height }} sm - {{ ad.weight }} kg</p>
-        <h2>{{ ad.title }}</h2>
-        <p>{{ ad.description|linebreaksbr }}</p>
 
+        <span class="eyebrow">{{ ad.category.name }} · {{ ad.get_listing_type_display }}</span>
+        <h1>{{ ad.title }}</h1>
+        <p class="muted">{{ ad.region }}, {{ ad.city }} · {{ ad.created_at|date:"d.m.Y" }}</p>
+        <div class="detail-price">{% include "components/price.html" %}{% if ad.negotiable %}<span>Narx kelishiladi</span>{% endif %}</div>
         <div class="facts">
-            <span>Ko'krak: {{ ad.bust_size|default:"-" }}</span>
-            <span>Ish vaqti: {{ ad.working_hours }}</span>
-            <span>Kunlar: {{ ad.available_days }}</span>
-            <span>Hudud: {{ ad.location_text }}</span>
-            <span>Menda: {% if ad.service_at_my_place %}Ha{% else %}Yo'q{% endif %}</span>
-            <span>Chiqish: {% if ad.service_outcall %}Ha{% else %}Yo'q{% endif %}</span>
-            <span>Ko'rishlar: {{ ad.views_count }}</span>
+            {% if ad.condition %}<span>Holati: {{ ad.get_condition_display }}</span>{% endif %}
+            {% if ad.property_area %}<span>Maydon: {{ ad.property_area|money }} m²</span>{% endif %}
+            {% if ad.rooms %}<span>Xonalar: {{ ad.rooms }}</span>{% endif %}
+            {% if ad.vehicle_make %}<span>Marka: {{ ad.vehicle_make }}</span>{% endif %}
+            {% if ad.vehicle_model %}<span>Model: {{ ad.vehicle_model }}</span>{% endif %}
+            {% if ad.vehicle_year %}<span>Yil: {{ ad.vehicle_year }}</span>{% endif %}
+            {% if ad.mileage != None %}<span>Yurgan masofa: {{ ad.mileage|money }} km</span>{% endif %}
+            <span>E'lon №{{ ad.pk }}</span><span>Ko'rishlar: {{ ad.views_count }}</span>
         </div>
-
-        <div class="price-row wide">
-            <span>{% if ad.hourly_price %}{{ ad.hourly_price|money }} so'm / xizmat {% else %}Xizmat narxi kelishiladi{% endif %}</span>
-            <span>{% if ad.daily_price %}{{ ad.daily_price|money }} so'm / soat{% else %}1 soat kelishiladi{% endif %}</span>
-            <span>{% if ad.night_price %}{{ ad.night_price|money }} so'm / tun{% else %}Tun narxi kelishiladi{% endif %}</span>
+        <h2>Tavsif</h2><p class="listing-description">{{ ad.description|linebreaksbr }}</p>
+        <div class="contact-box"><strong>{{ ad.contact_name|default:ad.owner.username }}</strong>
+            {% if ad.contact_method != "telegram" %}<a href="tel:{{ ad.phone }}">{{ ad.phone }}</a>{% endif %}
+            {% if ad.contact_method != "phone" and ad.telegram_url %}<a href="{{ ad.telegram_url }}" target="_blank" rel="noopener noreferrer">@{{ ad.telegram_username }}</a>{% endif %}
         </div>
-
-        <div class="contact-box">
-            <strong>Aloqa:</strong>
-            <a href="tel:{{ ad.phone }}">{{ ad.phone }}</a>
-            {% if ad.telegram_url %}
-                <a href="{{ ad.telegram_url }}" target="_blank" rel="noopener noreferrer">@{{ ad.telegram_username }}</a>
-            {% elif ad.telegram %}
-                <span>@{{ ad.telegram }}</span>
-            {% endif %}
-        </div>
+        <p class="muted purchase-note">Mahsulotni tekshiring, shartlarni sotuvchi bilan kelishing. BozorJoy orqali to'lov yoki yetkazib berish amalga oshirilmaydi.</p>
 
         <div class="action-row">
-            <button type="button" class="icon-action js-like {% if liked %}active{% endif %}" aria-label="Anketani yoqtirish" aria-pressed="{% if liked %}true{% else %}false{% endif %}"
+            <button type="button" class="icon-action js-like {% if liked %}active{% endif %}" aria-label="E'lonni yoqtirish" aria-pressed="{% if liked %}true{% else %}false{% endif %}"
                     data-url="{% url 'interactions:toggle_like' ad.pk %}"
                     data-count-target="#detail-like-count">
                 {% include "components/icon.html" with name="heart" %}<span id="detail-like-count">{{ ad.likes_count }}</span>
             </button>
-            <button type="button" class="icon-action js-favorite {% if favorited %}active{% endif %}" aria-label="Anketani saqlash" aria-pressed="{% if favorited %}true{% else %}false{% endif %}"
+            <button type="button" class="icon-action js-favorite {% if favorited %}active{% endif %}" aria-label="E'lonni saqlash" aria-pressed="{% if favorited %}true{% else %}false{% endif %}"
                     data-url="{% url 'interactions:toggle_favorite' ad.pk %}"
                     data-count-target="#detail-favorite-count">
                 {% include "components/icon.html" with name="bookmark" %}<span id="detail-favorite-count">{{ ad.favorites_count }}</span>
@@ -78,17 +69,17 @@
 </section>
 
 <section class="panel">
-    <h2>O'xshash anketalar</h2>
+    <h2>O'xshash e'lonlar</h2>
     <div class="mini-grid">
         {% for item in similar_ads %}
             <a class="mini-card" href="{{ item.get_absolute_url }}">
                 {% with image=item.main_image %}
                     {% if image %}<img src="{{ image.display_url }}" alt="{{ item.title }}" loading="lazy" decoding="async">{% endif %}
                 {% endwith %}
-                <span>{{ item.first_name }}, {{ item.region }}</span>
+                <span>{{ item.title }}, {{ item.region }}</span>
             </a>
         {% empty %}
-            <p class="muted">Hozircha o'xshash anketa yo'q.</p>
+            <p class="muted">Hozircha o'xshash e'lon yo'q.</p>
         {% endfor %}
     </div>
 </section>

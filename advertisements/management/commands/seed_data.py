@@ -1,167 +1,94 @@
-from random import choice, randint, sample
+from io import BytesIO
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
-from faker import Faker
 from PIL import Image, ImageDraw
-from io import BytesIO
 
+from advertisements.catalog import MARKETPLACE_CATEGORIES
 from advertisements.models import Advertisement, AdvertisementImage, Category
-from interactions.models import Favorite, Like
-from payments.models import PremiumPackage
 
 
-User = get_user_model()
-fake = Faker("en_US")
-
-
-REGIONS = [
-    ("Toshkent", "Chilonzor"),
-    ("Toshkent", "Yunusobod"),
-    ("Samarqand", "Samarqand"),
-    ("Farg'ona", "Qo'qon"),
-    ("Andijon", "Andijon"),
-    ("Buxoro", "Buxoro"),
+DEMO_LISTINGS = [
+    ("uy-joy", "Yunusobodda 2 xonali kvartira", 68000, "USD", "sale", {"property_area": 64, "rooms": 2}),
+    ("transport", "Chevrolet Cobalt, 2023", 14500, "USD", "sale", {"vehicle_make": "Chevrolet", "vehicle_model": "Cobalt", "vehicle_year": 2023, "mileage": 28000}),
+    ("elektronika", "Ish va o'qish uchun noutbuk", 5200000, "UZS", "sale", {}),
+    ("ish", "Do'konga savdo maslahatchisi", 4500000, "UZS", "job", {"price_unit": "month"}),
+    ("xizmatlar", "Uy ta'miri va usta xizmatlari", 250000, "UZS", "service", {}),
+    ("uy-va-bog", "Mehmonxona uchun qulay divan", 3200000, "UZS", "sale", {}),
+    ("kiyim", "Kundalik sport oyoq kiyimi", 350000, "UZS", "sale", {}),
+    ("bolalar", "Bolalar aravachasi", 1200000, "UZS", "sale", {}),
+    ("sport", "Shahar uchun velosiped", 2100000, "UZS", "sale", {}),
+    ("hayvonlar", "Akvarium va jihozlar", 600000, "UZS", "sale", {}),
+    ("biznes", "Do'kon uchun savdo javonlari", 2800000, "UZS", "sale", {}),
+    ("boshqa", "Kitoblar to'plami", 150000, "UZS", "sale", {}),
+    ("uy-joy", "Markazda ofis ijarasi", 600, "USD", "rent", {"property_area": 85, "rooms": 3, "price_unit": "month"}),
+    ("transport", "Chevrolet Tracker, 2024", 21000, "USD", "sale", {"vehicle_make": "Chevrolet", "vehicle_model": "Tracker", "vehicle_year": 2024, "mileage": 12000}),
+    ("elektronika", "Yangi smartfon, 256 GB", 4200000, "UZS", "sale", {"condition": "new"}),
+    ("uy-va-bog", "Yog'och ish stoli", 980000, "UZS", "sale", {}),
 ]
 
 
-def sample_image(name, color):
-    image = Image.new("RGB", (900, 1200), color)
+def sample_image(index, kind):
+    image = Image.new("RGB", (960, 720), ["#c3d0bb", "#b7d0cb", "#dcc8b0", "#c6c6dc"][index % 4])
     draw = ImageDraw.Draw(image)
-    draw.rectangle((80, 80, 820, 1120), outline=(255, 255, 255), width=8)
-    draw.text((120, 1040), "UZQIZLAR", fill=(255, 255, 255))
+    ink, light = "#26392f", "#f4f3e7"
+    draw.ellipse((120, 75, 840, 795), fill=light)
+    if kind == "property":
+        draw.polygon([(270, 330), (480, 160), (690, 330)], fill=ink)
+        draw.rectangle((310, 330, 650, 550), fill="#718e68")
+        draw.rectangle((450, 400, 525, 550), fill=ink)
+        draw.rectangle((345, 365, 410, 430), fill=light)
+        draw.rectangle((560, 365, 620, 430), fill=light)
+    elif kind == "vehicle":
+        draw.polygon([(230, 390), (350, 260), (590, 260), (730, 390)], fill="#527b76")
+        draw.rounded_rectangle((180, 380, 780, 510), radius=40, fill=ink)
+        draw.polygon([(340, 370), (390, 285), (470, 285), (470, 370)], fill=light)
+        draw.polygon([(495, 285), (570, 285), (655, 370), (495, 370)], fill=light)
+        for x in (310, 650):
+            draw.ellipse((x-55, 455, x+55, 565), fill=ink)
+            draw.ellipse((x-26, 484, x+26, 536), fill=light)
+    else:
+        draw.rounded_rectangle((300, 220, 660, 500), radius=25, fill=ink)
+        draw.rectangle((325, 245, 635, 465), fill="#718e68")
+        draw.polygon([(300, 505), (660, 505), (725, 555), (235, 555)], fill=ink)
+        draw.line((400, 555, 560, 555), fill=light, width=8)
+    draw.text((35, 30), "BozorJoy / DEMO", fill=ink, font_size=28)
     buffer = BytesIO()
-    image.save(buffer, format="JPEG", quality=88)
-    return ContentFile(buffer.getvalue(), name=name)
+    image.save(buffer, "JPEG", quality=88)
+    return ContentFile(buffer.getvalue(), name=f"bozorjoy-demo-{index}.jpg")
 
 
 class Command(BaseCommand):
-    help = "Create admin, users, categories, advertisements, likes and favorites."
+    help = "Create clearly marked local marketplace demo listings. Does not create an admin."
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("seed_data faqat DEBUG=True demo muhitida ishlaydi.")
-        admin, created = User.objects.get_or_create(
-            username="admin",
-            defaults={
-                "email": "admin@example.com",
-                "first_name": "Admin",
-                "last_name": "User",
-                "is_staff": True,
-                "is_superuser": True,
-            },
-        )
+        categories = {}
+        for index, (slug, name, kind) in enumerate(MARKETPLACE_CATEGORIES):
+            categories[slug], _ = Category.objects.get_or_create(
+                slug=slug, defaults={"name": name, "kind": kind, "sort_order": index})
+        user, created = get_user_model().objects.get_or_create(username="bozorjoy_demo")
         if created:
-            admin.set_password("admin123321")
-            admin.save()
-        if created:
-            admin.profile.phone = "+998900000000"
-            admin.profile.telegram = "admin"
-            admin.profile.telegram_verified = True
-        admin.profile.can_publish_ads = True
-        admin.profile.save()
-
-        packages = [
-            ("1 kunlik reklama", "1-day", 1, 100000),
-            ("3 kunlik reklama", "3-day", 3, 300000),
-            ("7 kunlik reklama", "7-day", 7, 700000),
-            ("15 kunlik reklama", "15-day", 15, 1500000),
-            ("30 kunlik reklama", "30-day", 30, 3000000),
-        ]
-        for name, code, days, price in packages:
-            PremiumPackage.objects.update_or_create(
-                code=code,
-                defaults={"name": name, "days": days, "price": price, "is_active": True},
-            )
-
-        categories = []
-        for name in ["Konsultatsiya", "Go'zallik", "Fitness", "Ta'lim", "Event", "Uy xizmati"]:
-            category, _ = Category.objects.get_or_create(
-                slug=name.lower().replace("'", "").replace(" ", "-"),
-                defaults={"name": name},
-            )
-            categories.append(category)
-
-        users = []
-        for index in range(10):
-            username = f"user{index + 1}"
-            user, created = User.objects.get_or_create(
-                username=username,
-                defaults={
-                    "email": f"{username}@example.com",
-                    "first_name": fake.first_name(),
-                    "last_name": fake.last_name(),
-                },
-            )
-            if created:
-                user.set_password("user12345")
-                user.save()
-                user.profile.phone = f"+9989{index + 1:08d}"
-                user.profile.telegram = username
-                user.profile.telegram_verified = index % 2 == 0
+            user.set_password("Local-demo-only-42!")
+            user.save()
             user.profile.can_publish_ads = True
             user.profile.save()
-            users.append(user)
-
-        if Advertisement.objects.count() < 30:
-            for index in range(30):
-                owner = choice(users)
-                region, city = choice(REGIONS)
-                is_premium = index < 5
-                ad = Advertisement.objects.create(
-                    owner=owner,
-                    first_name=owner.first_name or fake.first_name(),
-                    last_name=owner.last_name or fake.last_name(),
-                    age=randint(20, 38),
-                    gender=choice([Advertisement.Gender.FEMALE, Advertisement.Gender.MALE]),
-                    height=randint(155, 190),
-                    weight=randint(50, 90),
-                    bust_size=choice([1, 1.5, 2, 2.5, 3, 3.5]),
-                    region=region,
-                    city=city,
-                    phone=owner.profile.phone,
-                    telegram=owner.profile.telegram,
-                    title=f"{choice(categories).name} xizmati #{index + 1}",
-                    short_description="Professional va ishonchli xizmat e'loni.",
-                    description=fake.paragraph(nb_sentences=8),
-                    category=choice(categories),
-                    hourly_price=randint(50, 200) * 1000,
-                    daily_price=randint(300, 1200) * 1000,
-                    night_price=randint(250, 900) * 1000,
-                    negotiable=index % 4 == 0,
-                    service_at_my_place=index % 3 != 0,
-                    service_outcall=index % 2 == 0,
-                    working_hours="10:00 - 20:00",
-                    available_days="Dushanba - Shanba",
-                    location_text=f"{region}, {city}",
-                    contact_method=Advertisement.ContactMethod.BOTH,
-                    status=Advertisement.Status.APPROVED,
-                    is_premium=is_premium,
-                    premium_until=timezone.now() + timezone.timedelta(days=7)
-                    if is_premium
-                    else None,
-                    published_at=timezone.now(),
-                )
-                AdvertisementImage.objects.create(
-                    advertisement=ad,
-                    image=sample_image(
-                        f"seed-{index + 1}.jpg",
-                        (randint(40, 90), randint(20, 40), randint(60, 120)),
-                    ),
-                    is_main=True,
-                    order=0,
-                )
-
-        ads = list(Advertisement.objects.filter(status=Advertisement.Status.APPROVED))
-        for user in users:
-            for ad in sample(ads, min(5, len(ads))):
-                if ad.owner_id != user.id:
-                    Like.objects.get_or_create(user=user, advertisement=ad)
-            for ad in sample(ads, min(4, len(ads))):
-                if ad.owner_id != user.id:
-                    Favorite.objects.get_or_create(user=user, advertisement=ad)
-
-        self.stdout.write(self.style.SUCCESS("Seed data tayyor. Admin: admin / admin123321"))
+        count = 0
+        for index, (slug, title, price, currency, listing_type, extras) in enumerate(DEMO_LISTINGS):
+            title = "[Demo] " + title
+            if Advertisement.objects.filter(owner=user, title=title, category__is_active=True).exists():
+                continue
+            ad = Advertisement.objects.create(
+                owner=user, contact_name="BozorJoy demo", category=categories[slug], title=title,
+                short_description="Bu namuna e'lon. Haqiqiy savdo taklifi emas.",
+                description="BozorJoy imkoniyatlarini sinash uchun yaratilgan namuna. Bu e'londan xarid qilish mumkin emas.",
+                region="Toshkent", city=["Yunusobod", "Chilonzor", "Mirzo Ulug'bek"][index % 3],
+                phone="+998000000000", price=price, currency=currency, listing_type=listing_type,
+                status=Advertisement.Status.APPROVED, published_at=timezone.now(), **extras)
+            AdvertisementImage.objects.create(advertisement=ad, image=sample_image(index, categories[slug].kind), is_main=True)
+            count += 1
+        self.stdout.write(self.style.SUCCESS(f"{count} ta demo e'lon yaratildi. Demo hisob: bozorjoy_demo / Local-demo-only-42!"))

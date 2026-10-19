@@ -46,13 +46,8 @@ class AdvertisementTests(TestCase):
 
     def ad_payload(self):
         return {
-            "first_name": "Ali",
-            "last_name": "Valiyev",
-            "age": 25,
-            "gender": Advertisement.Gender.MALE,
-            "height": 180,
-            "weight": 78,
-            "bust_size": "2.5",
+            "contact_name": "Ali",
+
             "region": "Toshkent",
             "city": "Chilonzor",
             "phone": "+998901110000",
@@ -61,14 +56,9 @@ class AdvertisementTests(TestCase):
             "short_description": "Qisqa tavsif",
             "description": "To'liq tavsif",
             "category": self.category.pk,
-            "hourly_price": 100000,
-            "daily_price": 700000,
-            "night_price": 500000,
-            "service_at_my_place": "on",
-            "service_outcall": "on",
-            "working_hours": "10:00 - 20:00",
-            "available_days": "Dushanba - Juma",
-            "location_text": "Chilonzor",
+            "listing_type": "service", "currency": "UZS", "price_unit": "total",
+            "price": 100000,
+
             "contact_method": Advertisement.ContactMethod.BOTH,
             "terms": "on",
             "images": upload_image(),
@@ -77,13 +67,8 @@ class AdvertisementTests(TestCase):
     def create_approved_ad(self):
         ad = Advertisement.objects.create(
             owner=self.user,
-            first_name="Ali",
-            last_name="Valiyev",
-            age=25,
-            gender=Advertisement.Gender.MALE,
-            height=180,
-            weight=78,
-            bust_size=2.5,
+            contact_name="Ali",
+
             region="Toshkent",
             city="Chilonzor",
             phone="+998901110000",
@@ -91,14 +76,8 @@ class AdvertisementTests(TestCase):
             short_description="Qisqa tavsif",
             description="To'liq tavsif",
             category=self.category,
-            hourly_price=100000,
-            daily_price=700000,
-            night_price=500000,
-            service_at_my_place=True,
-            service_outcall=True,
-            working_hours="10:00 - 20:00",
-            available_days="Dushanba - Juma",
-            location_text="Chilonzor",
+            price=100000,
+
             contact_method=Advertisement.ContactMethod.BOTH,
             status=Advertisement.Status.APPROVED,
             published_at=timezone.now(),
@@ -132,17 +111,15 @@ class AdvertisementTests(TestCase):
     def test_create_ad_allows_negotiable_without_price(self):
         self.client.force_login(self.user)
         payload = self.ad_payload()
-        payload["hourly_price"] = ""
-        payload["daily_price"] = ""
-        payload["night_price"] = ""
+        payload["price"] = ""
+
         payload["negotiable"] = "on"
         response = self.client.post(reverse("advertisements:create"), payload)
         ad = Advertisement.objects.get(title="Professional xizmat")
         self.assertRedirects(response, reverse("advertisements:submitted", args=[ad.pk]))
         self.assertTrue(ad.negotiable)
-        self.assertIsNone(ad.hourly_price)
-        self.assertIsNone(ad.daily_price)
-        self.assertIsNone(ad.night_price)
+        self.assertIsNone(ad.price)
+
 
     def test_create_ad_without_image_returns_to_image_step(self):
         self.client.force_login(self.user)
@@ -156,9 +133,8 @@ class AdvertisementTests(TestCase):
     def test_create_ad_without_price_returns_to_ad_step(self):
         self.client.force_login(self.user)
         payload = self.ad_payload()
-        payload["hourly_price"] = ""
-        payload["daily_price"] = ""
-        payload["night_price"] = ""
+        payload["price"] = ""
+
         response = self.client.post(reverse("advertisements:create"), payload)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["active_step"], 2)
@@ -205,7 +181,7 @@ class AdvertisementTests(TestCase):
 
     def test_search_and_filter(self):
         ad = self.create_approved_ad()
-        response = self.client.get(reverse("advertisements:search"), {"region": "Toshkent", "min_age": 20})
+        response = self.client.get(reverse("advertisements:search"), {"region": "Toshkent", "min_price": 20000})
         self.assertContains(response, ad.title)
 
     def test_premium_filter_excludes_expired_ads(self):
@@ -240,7 +216,7 @@ class AdvertisementTests(TestCase):
     def test_search_pagination_preserves_filters(self):
         for _ in range(13):
             self.create_approved_ad()
-        params = {"q": "Professional", "region": "Toshkent", "min_age": "20", "ordering": "-price"}
+        params = {"q": "Professional", "region": "Toshkent", "min_price": "20000", "ordering": "-price"}
         response = self.client.get(reverse("advertisements:search"), params)
 
         class PaginationLinks(HTMLParser):
@@ -388,16 +364,6 @@ class AdvertisementTests(TestCase):
         self.assertNotIn(b"<script>", bytes(image.image_data))
         self.assertTrue(bytes(image.image_data).startswith(b"\xff\xd8"))
 
-    def test_underage_birth_date_is_rejected(self):
-        self.client.force_login(self.user)
-        payload = self.ad_payload()
-        payload["age"] = ""
-        payload["birth_date"] = (timezone.localdate() - timezone.timedelta(days=17 * 365)).isoformat()
-        response = self.client.post(reverse("advertisements:create"), payload)
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("birth_date", response.context["form"].errors)
-        self.assertFalse(Advertisement.objects.exists())
-
     def test_anonymous_submitted_page_redirects_to_login(self):
         ad = self.create_approved_ad()
         response = self.client.get(reverse("advertisements:submitted", args=[ad.pk]))
@@ -417,3 +383,156 @@ class AdvertisementTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             ad.delete()
         self.assertFalse(storage.exists(name))
+
+    def test_property_listing_creates_without_personal_profile_fields(self):
+        self.client.force_login(self.user)
+        payload = self.ad_payload()
+        payload.update(category=Category.objects.get(slug="uy-joy").pk, listing_type="rent",
+                       title="Ikki xonali kvartira", property_area="64.50", rooms=2,
+                       currency="USD", price="500.50", price_unit="month")
+        response = self.client.post(reverse("advertisements:create"), payload)
+        self.assertEqual(response.status_code, 302)
+        ad = Advertisement.objects.get(title="Ikki xonali kvartira")
+        self.assertEqual(str(ad.property_area), "64.50")
+        self.assertEqual(str(ad.price), "500.50")
+        self.assertEqual(ad.rooms, 2)
+        self.assertEqual(ad.currency, "USD")
+        self.assertEqual(ad.status, Advertisement.Status.PENDING)
+
+    def test_vehicle_fields_and_future_year_validation(self):
+        from .forms import AdvertisementForm
+        payload = self.ad_payload()
+        payload.update(category=Category.objects.get(slug="transport").pk, listing_type="sale",
+                       vehicle_make="Chevrolet", vehicle_model="Cobalt", vehicle_year=2023, mileage=0)
+        form = AdvertisementForm(payload)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["mileage"], 0)
+        payload["vehicle_year"] = timezone.localdate().year + 5
+        form = AdvertisementForm(payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("vehicle_year", form.errors)
+
+    def test_unrelated_category_fields_are_cleared(self):
+        from .forms import AdvertisementForm
+        payload = self.ad_payload()
+        payload.update(property_area=50, rooms=2, vehicle_make="Chevrolet", vehicle_year=2023, mileage=5000)
+        form = AdvertisementForm(payload)
+        self.assertTrue(form.is_valid(), form.errors)
+        for name in ["property_area", "rooms", "vehicle_year", "mileage"]:
+            self.assertIsNone(form.cleaned_data[name])
+        self.assertEqual(form.cleaned_data["vehicle_make"], "")
+
+    def test_price_zero_is_allowed_and_negative_price_is_rejected(self):
+        from .forms import AdvertisementForm
+        payload = self.ad_payload()
+        payload["price"] = 0
+        form = AdvertisementForm(payload)
+        self.assertTrue(form.is_valid(), form.errors)
+        payload["price"] = -1
+        form = AdvertisementForm(payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("price", form.errors)
+
+    def test_inactive_category_cannot_be_posted_or_publicly_viewed(self):
+        from .forms import AdvertisementForm
+        ad = self.create_approved_ad()
+        image = ad.images.get()
+        self.category.is_active = False
+        self.category.save()
+        form = AdvertisementForm(self.ad_payload())
+        self.assertFalse(form.is_valid())
+        self.assertIn("category", form.errors)
+        self.assertNotContains(self.client.get(reverse("advertisements:home")), ad.title)
+        self.assertEqual(self.client.get(ad.get_absolute_url()).status_code, 404)
+        self.assertEqual(self.client.get(image.display_url).status_code, 404)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(ad.get_absolute_url()).status_code, 404)
+        self.assertEqual(self.client.get(image.display_url).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("advertisements:my_ads")), ad.title)
+
+    def test_marketplace_filters_keep_currency_category_and_price_together(self):
+        from .filters import AdvertisementFilter
+        property_ad = self.create_approved_ad()
+        property_ad.category = Category.objects.get(slug="uy-joy")
+        property_ad.price = 500
+        property_ad.currency = "USD"
+        property_ad.rooms = 2
+        property_ad.property_area = 65
+        property_ad.save()
+        other = self.create_approved_ad()
+        other.price = 500
+        other.save()
+        result = AdvertisementFilter({"category": property_ad.category_id, "currency": "USD", "min_price": 400,
+                                      "max_price": 600, "rooms": 2, "min_area": 60}, queryset=Advertisement.objects.public()).qs
+        self.assertEqual(list(result.values_list("pk", flat=True)), [property_ad.pk])
+
+    def test_vehicle_search_matches_make_and_filters_mileage(self):
+        from .filters import AdvertisementFilter
+        ad = self.create_approved_ad()
+        ad.category = Category.objects.get(slug="transport")
+        ad.vehicle_make = "Chevrolet"
+        ad.vehicle_year = 2023
+        ad.mileage = 25000
+        ad.save()
+        queryset = Advertisement.objects.public()
+        self.assertEqual(AdvertisementFilter({"q": "Chevrolet", "min_year": 2022, "max_mileage": 30000}, queryset=queryset).qs.get(), ad)
+        self.assertFalse(AdvertisementFilter({"max_mileage": 20000}, queryset=queryset).qs.exists())
+
+    def test_contact_preferences_are_respected(self):
+        ad = self.create_approved_ad()
+        ad.telegram = "seller_handle"
+        ad.contact_method = Advertisement.ContactMethod.TELEGRAM
+        ad.save()
+        response = self.client.get(ad.get_absolute_url())
+        self.assertContains(response, "@seller_handle")
+        self.assertNotContains(response, f'tel:{ad.phone}')
+        ad.contact_method = Advertisement.ContactMethod.PHONE
+        ad.save()
+        response = self.client.get(ad.get_absolute_url())
+        self.assertContains(response, f'tel:{ad.phone}')
+        self.assertNotContains(response, "@seller_handle")
+
+    def test_telegram_contact_requires_valid_username(self):
+        from .forms import AdvertisementForm
+        payload = self.ad_payload()
+        payload.update(contact_method="telegram", telegram="https://evil.example/contact")
+        form = AdvertisementForm(payload)
+        self.assertFalse(form.is_valid())
+        self.assertIn("telegram", form.errors)
+
+    def test_marketplace_has_all_categories_and_no_dating_form_fields(self):
+        from .catalog import MARKETPLACE_CATEGORIES
+        from .forms import AdvertisementForm
+        for slug, name, kind in MARKETPLACE_CATEGORIES:
+            self.assertTrue(Category.objects.filter(slug=slug, kind=kind, is_active=True).exists())
+        fields = AdvertisementForm().fields
+        for removed in ["age", "birth_date", "gender", "height", "weight", "bust_size", "night_price"]:
+            self.assertNotIn(removed, fields)
+        response = self.client.get(reverse("advertisements:home"))
+        self.assertContains(response, "BozorJoy")
+        for old in ["UZQIZLAR", "tanishuv", "Anketa", "18+"]:
+            self.assertNotContains(response, old)
+
+    def test_switch_migration_archives_existing_listings_and_keeps_categories_separate(self):
+        import importlib
+        from django.apps import apps
+        from types import SimpleNamespace
+        ad = self.create_approved_ad()
+        old_category = Category.objects.get(slug="uy-joy")
+        ad.category = old_category
+        ad.save()
+        migration = importlib.import_module("advertisements.migrations.0005_marketplace_categories")
+        migration.switch_to_marketplace(apps, SimpleNamespace(connection=connection))
+        ad.refresh_from_db()
+        old_category.refresh_from_db()
+        self.assertEqual(ad.status, Advertisement.Status.ARCHIVED)
+        self.assertFalse(old_category.is_active)
+        self.assertNotEqual(Category.objects.get(slug="uy-joy").pk, old_category.pk)
+        self.assertEqual(Category.objects.filter(is_active=True).count(), 12)
+
+    def test_money_preserves_fractional_price(self):
+        from decimal import Decimal
+        from core.templatetags.ui import money
+        self.assertEqual(money(Decimal("500.50")), "500.5")
+        self.assertEqual(money(Decimal("1000000")), "1 000 000")
+        self.assertEqual(money(0), "0")

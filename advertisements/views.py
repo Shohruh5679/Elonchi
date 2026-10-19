@@ -32,30 +32,9 @@ from .models import (
 
 
 ADVERTISEMENT_FORM_STEP_FIELDS = {
-    1: {
-        "first_name",
-        "last_name",
-        "age",
-        "birth_date",
-        "gender",
-        "height",
-        "weight",
-        "bust_size",
-        "region",
-        "city",
-        "phone",
-        "telegram",
-    },
-    2: {
-        "title",
-        "short_description",
-        "description",
-        "category",
-        "hourly_price",
-        "daily_price",
-        "night_price",
-        "negotiable",
-    },
+    1: {"title", "category", "listing_type", "short_description", "description", "condition",
+        "property_area", "rooms", "vehicle_make", "vehicle_model", "vehicle_year", "mileage"},
+    2: {"price", "currency", "price_unit", "negotiable", "contact_name", "region", "city", "phone", "telegram", "contact_method"},
     4: {"terms"},
 }
 
@@ -112,6 +91,7 @@ class AdvertisementFormStepMixin:
         context = super().get_context_data(**kwargs)
         context["active_step"] = getattr(self, "active_step", 1)
         context["image_error"] = getattr(self, "image_error", "")
+        context["category_kinds"] = dict(Category.objects.filter(is_active=True).values_list("pk", "kind"))
         return context
 
     def get_form_error_step(self, form):
@@ -136,7 +116,7 @@ class HomeView(UserStateMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["categories"] = Category.objects.filter(is_active=True)[:10]
+        context["categories"] = Category.objects.filter(is_active=True)
         context["approved_count"] = Advertisement.objects.public().count()
         context["public_telegram_url"] = getattr(settings, "PUBLIC_TELEGRAM_URL", "")
         context["admin_telegram_url"] = telegram_profile_url(
@@ -177,9 +157,10 @@ class AdvertisementDetailView(DetailView):
         public_filter = Q(
             status=Advertisement.Status.APPROVED,
             owner__profile__can_publish_ads=True,
+            category__is_active=True,
         )
         if self.request.user.is_authenticated:
-            return queryset.filter(public_filter | Q(owner=self.request.user))
+            return queryset.filter(category__is_active=True).filter(public_filter | Q(owner=self.request.user))
         return queryset.filter(public_filter)
 
     def get_object(self, queryset=None):
@@ -248,8 +229,8 @@ class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, Cr
     def get_initial(self):
         profile = self.request.user.profile
         return {
-            "first_name": self.request.user.first_name,
-            "last_name": self.request.user.last_name,
+            "contact_name": self.request.user.get_full_name() or self.request.user.username,
+            "category": self.request.GET.get("category"),
             "phone": profile.phone,
             "telegram": profile.telegram,
         }
@@ -280,12 +261,6 @@ class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, Cr
 
         form.instance.owner = self.request.user
         form.instance.status = Advertisement.Status.PENDING
-        form.instance.working_hours = "Kelishiladi"
-        form.instance.available_days = "Kelishiladi"
-        form.instance.location_text = f"{form.instance.region}, {form.instance.city}"
-        form.instance.contact_method = Advertisement.ContactMethod.BOTH
-        form.instance.service_at_my_place = True
-        form.instance.service_outcall = True
         self.object = form.save()
         for index, image in enumerate(images):
             AdvertisementImage.objects.create(
@@ -294,7 +269,7 @@ class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, Cr
                 is_main=index == 0,
                 order=index,
             )
-        messages.success(self.request, "Anketa moderatsiyaga yuborildi.")
+        messages.success(self.request, "E'lon moderatsiyaga yuborildi.")
         telegram_link = ad_submission_telegram_link(self.request, self.object)
         if telegram_link and getattr(settings, "AD_SUBMISSION_REDIRECT_TO_TELEGRAM", True):
             return redirect(telegram_link)
@@ -343,7 +318,7 @@ class AdvertisementUpdateView(LoginRequiredMixin, OwnerRequiredMixin, Advertisem
     success_url = reverse_lazy("advertisements:my_ads")
 
     def get_queryset(self):
-        return Advertisement.objects.prefetch_related("images")
+        return Advertisement.objects.filter(category__is_active=True).prefetch_related("images")
 
     @transaction.atomic
     def form_valid(self, form):
@@ -375,7 +350,7 @@ class AdvertisementUpdateView(LoginRequiredMixin, OwnerRequiredMixin, Advertisem
                 is_main=(start == 0 and index == 0),
                 order=index,
             )
-        messages.success(self.request, "Anketa yangilandi va moderatsiyaga yuborildi.")
+        messages.success(self.request, "E'lon yangilandi va moderatsiyaga yuborildi.")
         return response
 
 
@@ -390,7 +365,7 @@ class MyAdvertisementsView(LoginRequiredMixin, ListView):
     context_object_name = "ads"
 
     def get_queryset(self):
-        return self.request.user.advertisements.select_related("category").prefetch_related(
+        return self.request.user.advertisements.filter(category__is_active=True).select_related("category").prefetch_related(
             "images"
         )
 
@@ -405,6 +380,7 @@ class FavoriteAdvertisementsView(LoginRequiredMixin, ListView):
             .filter(
                 advertisement__status=Advertisement.Status.APPROVED,
                 advertisement__owner__profile__can_publish_ads=True,
+                advertisement__category__is_active=True,
             )
             .select_related("advertisement", "advertisement__category")
             .prefetch_related("advertisement__images")
@@ -440,13 +416,13 @@ def report_ad(request, pk):
 @never_cache
 def serve_ad_image(request, pk):
     image = get_object_or_404(
-        AdvertisementImage.objects.select_related("advertisement__owner__profile"), pk=pk
+        AdvertisementImage.objects.select_related("advertisement__owner__profile", "advertisement__category"), pk=pk
     )
     ad = image.advertisement
     profile = getattr(ad.owner, "profile", None)
     if not (
-        request.user.is_staff or (request.user.is_authenticated and ad.owner_id == request.user.pk)
-        or (ad.status == Advertisement.Status.APPROVED and profile and profile.can_publish_ads)
+        request.user.is_staff or (request.user.is_authenticated and ad.owner_id == request.user.pk and ad.category.is_active)
+        or (ad.status == Advertisement.Status.APPROVED and profile and profile.can_publish_ads and ad.category.is_active)
     ):
         raise Http404
     if not image.image_data:

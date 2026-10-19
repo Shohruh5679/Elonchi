@@ -38,17 +38,33 @@ def normalize_telegram_username(value):
 
 
 class Category(models.Model):
+    class Kind(models.TextChoices):
+        GENERAL = "general", "Mahsulotlar"
+        PROPERTY = "property", "Ko'chmas mulk"
+        VEHICLE = "vehicle", "Transport"
+        JOB = "job", "Ish o'rinlari"
+        SERVICE = "service", "Xizmatlar"
+
     name = models.CharField(max_length=120, unique=True)
     slug = models.SlugField(max_length=140, unique=True)
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.GENERAL)
+    sort_order = models.PositiveSmallIntegerField(default=100)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["sort_order", "name"]
         verbose_name_plural = "Categories"
 
     def __str__(self):
         return self.name
+
+    @property
+    def icon_name(self):
+        return {"uy-joy": "home", "transport": "car", "elektronika": "device",
+                "ish": "briefcase", "xizmatlar": "tool", "uy-va-bog": "sofa",
+                "kiyim": "shirt", "bolalar": "gift", "sport": "bike",
+                "hayvonlar": "paw", "biznes": "store"}.get(self.slug, "grid")
 
 
 class AdvertisementQuerySet(models.QuerySet):
@@ -56,7 +72,7 @@ class AdvertisementQuerySet(models.QuerySet):
         return self.filter(status=Advertisement.Status.APPROVED)
 
     def public(self):
-        return self.approved().filter(owner__profile__can_publish_ads=True)
+        return self.approved().filter(owner__profile__can_publish_ads=True, category__is_active=True)
 
     def visible(self):
         return (
@@ -79,10 +95,26 @@ class AdvertisementQuerySet(models.QuerySet):
 
 
 class Advertisement(models.Model):
-    class Gender(models.TextChoices):
-        FEMALE = "female", "Ayol"
-        MALE = "male", "Erkak"
-        OTHER = "other", "Boshqa"
+    class ListingType(models.TextChoices):
+        SALE = "sale", "Sotiladi"
+        RENT = "rent", "Ijaraga beriladi"
+        SERVICE = "service", "Xizmat taklifi"
+        JOB = "job", "Ish taklifi"
+        WANTED = "wanted", "Qidiryapman"
+
+    class Currency(models.TextChoices):
+        UZS = "UZS", "so'm"
+        USD = "USD", "AQSH dollari"
+
+    class PriceUnit(models.TextChoices):
+        TOTAL = "total", "Jami"
+        MONTH = "month", "Oyiga"
+        DAY = "day", "Kuniga"
+        HOUR = "hour", "Soatiga"
+
+    class Condition(models.TextChoices):
+        NEW = "new", "Yangi"
+        USED = "used", "Ishlatilgan"
 
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
@@ -102,29 +134,7 @@ class Advertisement(models.Model):
         on_delete=models.CASCADE,
         related_name="advertisements",
     )
-    first_name = models.CharField(max_length=80)
-    last_name = models.CharField(max_length=80)
-    age = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(18), MaxValueValidator(100)],
-        blank=True,
-        null=True,
-    )
-    birth_date = models.DateField(blank=True, null=True)
-    gender = models.CharField(max_length=16, choices=Gender.choices)
-    height = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(100), MaxValueValidator(230)]
-    )
-    weight = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(35), MaxValueValidator(220)]
-    )
-    bust_size = models.DecimalField(
-        max_digits=4,
-        decimal_places=1,
-        validators=[MinValueValidator(0), MaxValueValidator(20)],
-        blank=True,
-        null=True,
-        help_text="Masalan: 2.5",
-    )
+    contact_name = models.CharField(max_length=100, blank=True)
     region = models.CharField(max_length=120)
     city = models.CharField(max_length=120)
     phone = models.CharField(max_length=13, validators=[validate_uz_phone])
@@ -137,19 +147,24 @@ class Advertisement(models.Model):
         on_delete=models.PROTECT,
         related_name="advertisements",
     )
-    hourly_price = models.PositiveIntegerField(blank=True, null=True)
-    daily_price = models.PositiveIntegerField(blank=True, null=True)
-    night_price = models.PositiveIntegerField(blank=True, null=True)
+    listing_type = models.CharField(max_length=16, choices=ListingType.choices, default=ListingType.SALE)
+    price = models.DecimalField(max_digits=14, decimal_places=2, blank=True, null=True,
+                               validators=[MinValueValidator(0)])
+    currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.UZS)
+    price_unit = models.CharField(max_length=8, choices=PriceUnit.choices, default=PriceUnit.TOTAL)
     negotiable = models.BooleanField(default=False)
-    service_at_my_place = models.BooleanField(default=True)
-    service_outcall = models.BooleanField(default=True)
-    working_hours = models.CharField(max_length=120)
-    available_days = models.CharField(max_length=180)
-    location_text = models.CharField(max_length=240)
+    condition = models.CharField(max_length=8, choices=Condition.choices, blank=True)
+    property_area = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True,
+                                       validators=[MinValueValidator(1)])
+    rooms = models.PositiveSmallIntegerField(blank=True, null=True, validators=[MinValueValidator(1), MaxValueValidator(100)])
+    vehicle_make = models.CharField(max_length=80, blank=True)
+    vehicle_model = models.CharField(max_length=80, blank=True)
+    vehicle_year = models.PositiveSmallIntegerField(blank=True, null=True, validators=[MinValueValidator(1900)])
+    mileage = models.PositiveIntegerField(blank=True, null=True)
     contact_method = models.CharField(
         max_length=16,
         choices=ContactMethod.choices,
-        default=ContactMethod.BOTH,
+        default=ContactMethod.PHONE,
     )
     status = models.CharField(
         max_length=16,
@@ -182,6 +197,26 @@ class Advertisement(models.Model):
 
     def get_absolute_url(self):
         return reverse("advertisements:detail", kwargs={"pk": self.pk})
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.price is None and not self.negotiable:
+            errors["price"] = "Narx kiriting yoki 'Narx kelishiladi'ni belgilang."
+        if self.vehicle_year and self.vehicle_year > timezone.localdate().year + 1:
+            errors["vehicle_year"] = "Ishlab chiqarilgan yilni to'g'ri kiriting."
+        if self.contact_method in {self.ContactMethod.TELEGRAM, self.ContactMethod.BOTH} and not self.telegram_username:
+            errors["telegram"] = "Telegram username kiriting yoki telefon orqali aloqani tanlang."
+        if errors:
+            raise ValidationError(errors)
+
+    @property
+    def currency_label(self):
+        return "$" if self.currency == self.Currency.USD else "so'm"
+
+    @property
+    def price_suffix(self):
+        return {"month": "/ oy", "day": "/ kun", "hour": "/ soat"}.get(self.price_unit, "")
 
     @property
     def telegram_username(self):
@@ -318,7 +353,7 @@ class AdvertisementImage(models.Model):
 class Report(models.Model):
     class Reason(models.TextChoices):
         WRONG_INFO = "wrong_info", "Noto'g'ri ma'lumot"
-        FAKE = "fake", "Soxta profil"
+        FAKE = "fake", "Soxta e'lon"
         SPAM = "spam", "Spam"
         OFFENSIVE = "offensive", "Haqoratli kontent"
         COPYRIGHT = "copyright", "Mualliflik huquqi buzilishi"

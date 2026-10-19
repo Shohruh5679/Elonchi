@@ -20,12 +20,8 @@ class PremiumTests(TestCase):
         category = Category.objects.create(name="Event", slug="event")
         ad = Advertisement.objects.create(
             owner=user,
-            first_name="Ali",
-            last_name="Valiyev",
-            age=25,
-            gender=Advertisement.Gender.MALE,
-            height=180,
-            weight=78,
+            contact_name="Ali",
+
             region="Toshkent",
             city="Chilonzor",
             phone="+998901110200",
@@ -33,11 +29,8 @@ class PremiumTests(TestCase):
             short_description="Qisqa",
             description="Tavsif",
             category=category,
-            hourly_price=100000,
-            daily_price=700000,
-            working_hours="10:00 - 20:00",
-            available_days="Har kuni",
-            location_text="Toshkent",
+            price=100000,
+
             contact_method=Advertisement.ContactMethod.BOTH,
             status=Advertisement.Status.APPROVED,
             published_at=timezone.now(),

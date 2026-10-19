@@ -53,8 +53,8 @@
       if (button.classList.contains("js-favorite"))
         toast(
           data.active
-            ? "Anketa saqlandi."
-            : "Anketa saqlanganlardan olib tashlandi.",
+            ? "E'lon saqlandi."
+            : "E'lon saqlanganlardan olib tashlandi.",
         );
     } catch (error) {
       toast(
@@ -198,6 +198,28 @@
   document.addEventListener("visibilitychange", () =>
     document.body.classList.toggle("motion-paused", document.hidden),
   );
+  const categorySelect = document.querySelector("#adForm #id_category");
+  const categoryKinds = document.getElementById("category-kinds");
+  if (categorySelect && categoryKinds) {
+    const kinds = JSON.parse(categoryKinds.textContent);
+    const syncCategoryFields = () => {
+      const kind = kinds[categorySelect.value] || "general";
+      document.querySelectorAll("[data-category-kind]").forEach((group) => {
+        const visible = group.dataset.categoryKind === kind;
+        group.hidden = !visible;
+        group.querySelectorAll("input, select, textarea").forEach((input) => {
+          input.disabled = !visible;
+        });
+      });
+      const condition = document.getElementById("id_condition");
+      if (condition) {
+        condition.disabled = kind === "job" || kind === "service";
+        condition.closest(".form-field").hidden = condition.disabled;
+      }
+    };
+    categorySelect.addEventListener("change", syncCategoryFields);
+    syncCategoryFields();
+  }
   document.querySelectorAll(".stepper-form").forEach((form) => {
     form.classList.add("is-enhanced");
     const steps = Array.from(form.querySelectorAll(".form-step"));

@@ -70,7 +70,7 @@ class ProfileView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
-        context["ads"] = user.advertisements.select_related("category").prefetch_related(
+        context["ads"] = user.advertisements.filter(category__is_active=True).select_related("category").prefetch_related(
             "images"
         )
         context["favorites"] = (
@@ -78,6 +78,7 @@ class ProfileView(LoginRequiredMixin, DetailView):
             .filter(
                 advertisement__status="approved",
                 advertisement__owner__profile__can_publish_ads=True,
+                advertisement__category__is_active=True,
             )
             .select_related("advertisement", "advertisement__category")
             .prefetch_related("advertisement__images")
@@ -87,6 +88,7 @@ class ProfileView(LoginRequiredMixin, DetailView):
             .filter(
                 advertisement__status="approved",
                 advertisement__owner__profile__can_publish_ads=True,
+                advertisement__category__is_active=True,
             )
             .select_related("advertisement", "advertisement__category")
             .prefetch_related("advertisement__images")

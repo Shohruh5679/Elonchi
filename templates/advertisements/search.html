@@ -1,18 +1,35 @@
 {% extends "base.html" %}
-{% block title %}UZQIZLAR: Qidiruv{% endblock %}
-{% block meta_description %}Hudud, yosh va narx bo'yicha o'zingizga mos anketalarni toping.{% endblock %}
+{% block title %}BozorJoy: Qidiruv{% endblock %}
+{% block meta_description %}Uy-joy, avtomobil va boshqa e'lonlarni kategoriya, hudud, narx va holati bo'yicha qidiring.{% endblock %}
 {% block content %}
-<div class="page-heading"><span class="eyebrow">O'ZINGIZGA MOSINI TOPING</span><h1>Izlaganingiz shu yerda<span class="accent-text">.</span></h1><p>Hududni tanlang, filtrlarni belgilang va yangi anketalarni kashf eting.</p></div>
-<form method="get" class="panel search-panel" role="search">
-    <div class="search-bar"><label>Kimni yoki nimani izlayapsiz?<input type="search" name="q" value="{{ request.GET.q }}" placeholder="Ism yoki xizmat nomi" maxlength="160"></label><label>Viloyat<input name="region" value="{{ request.GET.region }}" placeholder="Masalan, Toshkent" maxlength="120"></label><button class="btn primary" type="submit">{% include "components/icon.html" with name="search" %} Qidirish</button></div>
-    <details class="filter-details" {% if request.GET.category or request.GET.min_age or request.GET.max_age or request.GET.city or request.GET.min_price or request.GET.max_price or request.GET.premium or request.GET.verified or request.GET.ordering or request.GET.min_height or request.GET.max_height or request.GET.min_weight or request.GET.max_weight %}open{% endif %}>
-        <summary>{% include "components/icon.html" with name="filter" %} Batafsil filtrlar</summary>
-        <div class="filter-grid"><label>Shahar<input name="city" value="{{ request.GET.city }}" placeholder="Shahar yoki tuman"></label><label>Kategoriya{{ filter.form.category }}</label><label>Yosh, dan<input type="number" name="min_age" value="{{ request.GET.min_age }}" min="18" max="100" placeholder="18"></label><label>Yosh, gacha<input type="number" name="max_age" value="{{ request.GET.max_age }}" min="18" max="100" placeholder="100"></label><label>Narx, dan<input type="number" name="min_price" value="{{ request.GET.min_price }}" min="0" placeholder="So'm"></label><label>Narx, gacha<input type="number" name="max_price" value="{{ request.GET.max_price }}" min="0" placeholder="So'm"></label><label>Bo'y, dan (sm)<input type="number" name="min_height" value="{{ request.GET.min_height }}" min="100" max="230"></label><label>Bo'y, gacha (sm)<input type="number" name="max_height" value="{{ request.GET.max_height }}" min="100" max="230"></label><label>Vazn, dan (kg)<input type="number" name="min_weight" value="{{ request.GET.min_weight }}" min="35" max="220"></label><label>Vazn, gacha (kg)<input type="number" name="max_weight" value="{{ request.GET.max_weight }}" min="35" max="220"></label><label>Premium{{ filter.form.premium }}</label><label>Telegram tasdiqlangan{{ filter.form.verified }}</label><label>Saralash{{ filter.form.ordering }}</label></div>
-        <div class="filter-actions"><button class="btn primary" type="submit">Filtrlarni qo'llash</button><a class="text-link" href="{% url 'advertisements:search' %}">Tozalash</a></div>
+<div class="page-heading"><span class="eyebrow">SIZGA MOS TAKLIF</span><h1>Izlaganingiz shu yerda<span class="accent-text">.</span></h1><p>Kategoriyani tanlang, hudud va narxni belgilang.</p></div>
+<form method="get" class="search-panel" role="search">
+    <div class="search-bar"><label for="searchQuery">Qidiruv<input id="searchQuery" type="search" name="q" value="{{ request.GET.q }}" placeholder="Uy, avtomobil, telefon..." maxlength="160"></label><label for="searchRegion">Viloyat<input id="searchRegion" name="region" value="{{ request.GET.region }}" placeholder="Barcha hududlar"></label><button class="btn primary" type="submit">Qidirish {% include "components/icon.html" with name="arrow" %}</button></div>
+    <details class="filter-details" {% if request.GET %}open{% endif %}>
+        <summary>{% include "components/icon.html" with name="filter" %} Batafsil filtrlar <span>Tanlovni aniqlashtiring</span></summary>
+        <div class="filter-grid">
+            <label for="id_category">Kategoriya{{ filter.form.category }}</label>
+            <label for="id_listing_type">E'lon turi{{ filter.form.listing_type }}</label>
+            <label for="id_condition">Holati{{ filter.form.condition }}</label>
+            <label>Shahar<input name="city" value="{{ request.GET.city }}" placeholder="Shahar yoki tuman"></label>
+            <label for="id_currency">Valyuta{{ filter.form.currency }}</label>
+            <label for="id_price_unit">Narx davri{{ filter.form.price_unit }}</label>
+            <label>Narx, dan<input type="number" name="min_price" value="{{ request.GET.min_price }}" min="0" step="0.01"></label>
+            <label>Narx, gacha<input type="number" name="max_price" value="{{ request.GET.max_price }}" min="0" step="0.01"></label>
+            <label>Maydon, dan (m²)<input type="number" name="min_area" value="{{ request.GET.min_area }}" min="0" step="0.01"></label>
+            <label>Xonalar<input type="number" name="rooms" value="{{ request.GET.rooms }}" min="1"></label>
+            <label>Avtomobil yili, dan<input type="number" name="min_year" value="{{ request.GET.min_year }}" min="1900"></label>
+            <label>Masofa, gacha (km)<input type="number" name="max_mileage" value="{{ request.GET.max_mileage }}" min="0"></label>
+            <label for="id_premium">Premium{{ filter.form.premium }}</label>
+            <label for="id_verified">Telegram tasdiqlangan{{ filter.form.verified }}</label>
+            <label for="id_ordering">Saralash{{ filter.form.ordering }}</label>
+        </div>
+        {{ filter.form.errors }}
+        <p class="muted filter-hint">Narxlarni solishtirishda bir xil valyuta va narx davrini tanlang. Uy-joy va transport filtrlari faqat shu turdagi e'lonlarga mos keladi.</p>
+        <div class="filter-actions"><a class="text-link" href="{% url 'advertisements:search' %}">Tozalash</a><button class="btn primary" type="submit">Filtrlarni qo'llash</button></div>
     </details>
-    {% if filter.form.errors %}<div class="errorlist" role="alert">{{ filter.form.errors }}</div>{% endif %}
 </form>
-<div class="results-head"><h2>Qidiruv natijalari</h2><span>{{ paginator.count }} ta anketa</span></div>
-<section class="listing-grid" aria-label="Topilgan anketalar">{% for ad in ads %}{% include "advertisements/_card.html" %}{% empty %}<div class="empty-state"><span class="empty-symbol">{% include "components/icon.html" with name="search" %}</span><h2>Hozircha mos anketa topilmadi</h2><p>Boshqa hududni tanlang yoki filtrlarni kamaytirib ko'ring.</p><a class="btn ghost" href="{% url 'advertisements:search' %}">Filtrlarni tozalash</a></div>{% endfor %}</section>
+<div class="results-head"><h2>Qidiruv natijalari</h2><span>{{ paginator.count }} ta e'lon</span></div>
+<section class="listing-grid" aria-label="Topilgan e'lonlar">{% for ad in ads %}{% include "advertisements/_card.html" %}{% empty %}<div class="empty-state"><span class="empty-symbol">{% include "components/icon.html" with name="search" %}</span><h2>Mos e'lon topilmadi</h2><p>Boshqa kategoriya yoki hududni tanlang, filtrlarni kamaytirib ko'ring.</p><a class="btn ghost" href="{% url 'advertisements:search' %}">Filtrlarni tozalash</a></div>{% endfor %}</section>
 {% include "components/pagination.html" %}
 {% endblock %}

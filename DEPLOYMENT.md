@@ -26,15 +26,15 @@ Railway CLI va [rasmiy hujjat](https://docs.railway.com/infrastructure-as-code) 
 
 6. Botni alohida service/workerda `python telegram_bot.py` bilan ishlating, faqat bitta polling nusxa qoldiring. Bot service uchun web `SITE_URL`, `BOT_TOKEN`, `BOT_API_SECRET` kerak; DB ulanishini berish shart emas. Bot service web uchun `railway.toml` start/predeploy/healthcheck sozlamalarini ishlatmasin: service sozlamalarida config pathni ajrating va start commandni botga almashtiring.
 
-Anketadan keyin admin Telegramiga yo'naltirish kerak bo'lsa `ADMIN_TELEGRAM_USERNAME` ni haqiqiy operatorga sozlang.
+E'londan keyin admin Telegramiga yo'naltirish kerak bo'lsa `ADMIN_TELEGRAM_USERNAME` ni haqiqiy operatorga sozlang.
 
 Boshqa Linux hostingda `Procfile` release va web buyruqlaridan foydalaning. `runserver` production server emas. Python 3.12 qo'llanadi.
 
 ## Media va xavfsizlik
 
-Yangi JPG/PNG/WEBP yuklamalar hajm, pixel soni va haqiqiy dekodlash bilan tekshiriladi, JPEGga qayta yoziladi, EXIF/GPS va ortiqcha tarkib olib tashlanadi. Eng katta rasm 5 MiB, bitta anketa 10 rasm. Ingress request body limitini **55 MiB** dan oshirmang; bu chegarani hostingda ham sozlang.
+Yangi JPG/PNG/WEBP yuklamalar hajm, pixel soni va haqiqiy dekodlash bilan tekshiriladi, JPEGga qayta yoziladi, EXIF/GPS va ortiqcha tarkib olib tashlanadi. Eng katta rasm 5 MiB, bitta e'lon 10 rasm. Ingress request body limitini **55 MiB** dan oshirmang; bu chegarani hostingda ham sozlang.
 
-E'lon rasmlari DB nusxasi orqali ruxsat bilan beriladi. Yashirilgan, bloklangan yoki nashr ruxsati olingan anketaning rasmini faqat egasi va staff ko'radi. Rasmlarga `no-store` beriladi. Butun `/media/` papkasini Nginx/CDN orqali ochmang: bu ruxsatni chetlab o'tadi. Hozirgi konfiguratsiyada Django e'lon rasmlarini va `SERVE_MEDIA_FILES=True` bo'lsa avatarlarni beradi. Avatarlar doimiy disk talab qiladi; e'lonlarning DB nusxalari PostgreSQL backup hajmiga ham kiradi.
+E'lon rasmlari DB nusxasi orqali ruxsat bilan beriladi. Yashirilgan, bloklangan yoki nashr ruxsati olingan e'lonning rasmini faqat egasi va staff ko'radi. Rasmlarga `no-store` beriladi. Butun `/media/` papkasini Nginx/CDN orqali ochmang: bu ruxsatni chetlab o'tadi. Hozirgi konfiguratsiyada Django e'lon rasmlarini va `SERVE_MEDIA_FILES=True` bo'lsa avatarlarni beradi. Avatarlar doimiy disk talab qiladi; e'lonlarning DB nusxalari PostgreSQL backup hajmiga ham kiradi.
 
 Eski yuklamalar avtomatik qayta kodlanmaydi. Avvalgi production yuklamalarini tekshirib, kerak bo'lsa qayta yuklang. Migratsiya eski `telegram_verified` belgilarini bekor qiladi; foydalanuvchilar qayta tasdiqlashi kerak.
 
@@ -55,7 +55,7 @@ python manage.py test --noinput
 python -m pip_audit -r requirements.txt
 ```
 
-Test va auditni CI/staging muhitida bajaring. PostgreSQL testlari uchun alohida test DB yaratish ruxsati talab qilinadi. Chiqarishdan oldin login/logout, ro'yxatdan o'tish, SMTP reset, anketa yaratish/moderatsiya, yashirilgan rasm, Telegram tasdiqlash va premium aktivlashtirish oqimlarini stagingda sinang. `/ready/` va 5xx uchun monitoring ulang.
+Test va auditni CI/staging muhitida bajaring. PostgreSQL testlari uchun alohida test DB yaratish ruxsati talab qilinadi. Chiqarishdan oldin login/logout, ro'yxatdan o'tish, SMTP reset, e'lon yaratish/moderatsiya, yashirilgan rasm, Telegram tasdiqlash va premium aktivlashtirish oqimlarini stagingda sinang. `/ready/` va 5xx uchun monitoring ulang.
 
 ## Backup va rollback
 

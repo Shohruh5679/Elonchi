@@ -1,6 +1,8 @@
-# UZQIZLAR
+# BozorJoy
 
-Django + PostgreSQL asosidagi e'lonlar platformasi. Anketalar moderatsiya va egasining nashr ruxsatidan keyin ommaga ko'rinadi. Kontaktlar tasdiqlangan anketalarda ochiq; like, favorit va anketa yaratish uchun login kerak.
+BozorJoy — uy-joy, transport, elektronika, ish, xizmatlar va boshqa mahsulotlar uchun e'lonlar platformasi. 12 ta kategoriya, sotish/ijara/xizmat/ish/qidiruv turlari, UZS va USD narxlari mavjud. Uy-joyga maydon va xonalar, transportga marka, model, yil va yurgan masofa kiritiladi.
+
+E'lonlar moderatsiya va egasining nashr ruxsatidan keyin ommaga ko'rinadi. Sotuvchi tanlagan telefon yoki Telegram kontakti ochiq; like, favorit va e'lon yaratish uchun login kerak. Platforma xaridor bilan sotuvchini bog'laydi, xarid to'lovi yoki yetkazib berishni amalga oshirmaydi.
 
 Python 3.12, Django 5.2 LTS, PostgreSQL va productionda Redis ishlatiladi.
 
@@ -10,7 +12,8 @@ Python 3.12, Django 5.2 LTS, PostgreSQL va productionda Redis ishlatiladi.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+$env:DEBUG = "True"
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
@@ -18,7 +21,13 @@ python manage.py runserver
 
 Lokal `.env.example` SQLite va `DEBUG=True` bilan ishlaydi. PostgreSQL uchun `USE_SQLITE=False` va `DATABASE_URL` yozing. `.env` server environment qiymatlarini almashtirmaydi.
 
-Demo ma'lumotlar: `python manage.py seed_data`. Bu buyruq faqat `DEBUG=True` muhitida ishlaydi; yangi demo admin `admin / admin123321`, yangi demo userlar `user1..user10 / user12345`. Mavjud admin paroli o'zgartirilmaydi. Demo bazani productionga ko'chirmang.
+Demo ma'lumotlar: `python manage.py seed_data`. Bu buyruq faqat `DEBUG=True` muhitida 16 ta `[Demo]` e'lon va `bozorjoy_demo / Local-demo-only-42!` test hisobini yaratadi. Takroriy ishga tushirish e'lonlarni ko'paytirmaydi. Admin hisobini alohida `createsuperuser` bilan yarating. Demo bazani productionga ko'chirmang.
+
+## BozorJoyga o'tish
+
+Mavjud bazani yangilashdan oldin backup oling. `advertisements.0004` shaxsiy anketa maydonlarini olib tashlaydi; `0005` avvalgi e'lonlarni arxivlaydi, eski kategoriyalarni o'chirib qo'yadi va yangi 12 ta kategoriyani yaratadi. Arxiv ommaviy katalog, qidiruv, rasmlar, shaxsiy e'lonlar va saqlanganlar ro'yxatida ko'rinmaydi; administrator ma'lumotlarni ko'ra oladi. Eski yozuvlarni avtomatik qayta nashr qilish amalga oshirilmaydi. Olib tashlangan maydonlarni tiklash uchun oldingi backup kerak.
+
+Foydalanuvchi public IDlari `BOZORJOY` prefiksiga yangilanadi. Login, parol va foydalanuvchi bazadagi IDsi o'zgarmaydi.
 
 ## Tekshiruvlar
 
@@ -32,7 +41,7 @@ python -m pip_audit -r requirements.txt
 
 Testlar odatda alohida SQLite bazada ishlaydi. PostgreSQL uchun `DATABASE_URL` va `USE_SQLITE_FOR_TESTS=False` bering. GitHub Actions PostgreSQL va Redis bilan shu tekshiruvlarni bajarish uchun sozlangan.
 
-UI grafit va yashil ranglarda, CSS 3D animatsiyalar bilan ishlaydi. Telefonlarda pastki navigatsiya, moslashuvchan kartochkalar va bosqichli anketa formasi mavjud. `prefers-reduced-motion` sozlamasi hurmat qilinadi; JavaScript o'chirilsa anketa formasi barcha bosqichlarini ko'rsatadi. Ikonkalar va animatsiyalar lokal fayllardan yuklanadi.
+UI grafit va yashil ranglarda, CSS 3D animatsiyalar bilan ishlaydi. Telefonlarda pastki navigatsiya, moslashuvchan kartochkalar va bosqichli e'lon formasi mavjud. `prefers-reduced-motion` sozlamasi hurmat qilinadi; JavaScript o'chirilsa e'lon formasi barcha bosqichlarini ko'rsatadi. Ikonkalar va animatsiyalar lokal fayllardan yuklanadi.
 
 ## Telegram va premium
 

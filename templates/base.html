@@ -6,20 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101513">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}UZQIZLAR{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}UZQIZLAR - O'zbekiston bo'yicha tanishuv va xizmat anketalari.{% endblock %}">
+    <title>{% block title %}BozorJoy{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}BozorJoy - Uy-joy, avtomobil, mahsulotlar, ish va xizmatlar — barchasi BozorJoyda.{% endblock %}">
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
-    <meta property="og:site_name" content="UZQIZLAR">
+    <meta property="og:site_name" content="BozorJoy">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
-    <meta property="og:title" content="{% block og_title %}UZQIZLAR{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}O'zbekiston bo'yicha tanishuv va xizmat anketalari.{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}BozorJoy{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Uy-joy, avtomobil, mahsulotlar, ish va xizmatlar — barchasi BozorJoyda.{% endblock %}">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     {% block og_image %}
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/favicon.png' %}">
-    <meta property="og:image:width" content="192">
-    <meta property="og:image:height" content="192">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/favicon.png' %}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/bozorjoy-social.png' %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/bozorjoy-social.png' %}">
     {% endblock %}
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="shortcut icon" href="/favicon.ico">
@@ -28,14 +28,15 @@
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon.png' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/marketplace.css' %}">
 </head>
 <body class="{% block body_class %}market-app{% endblock %}">
     <a class="skip-link" href="#main-content">Asosiy mazmunga o'tish</a>
     <header class="site-header">
         <div class="header-inner">
-            <a class="brand" href="{% url 'advertisements:home' %}" aria-label="UZQIZLAR bosh sahifa">
-                <span class="brand-symbol">{% include "components/icon.html" with name="spark" %}</span>
-                <span>UZQIZLAR<span class="brand-dot">.</span></span>
+            <a class="brand" href="{% url 'advertisements:home' %}" aria-label="BozorJoy bosh sahifa">
+                <span class="brand-symbol">{% include "components/icon.html" with name="store" %}</span>
+                <span>BozorJoy<span class="brand-dot">.</span></span>
             </a>
             <nav class="top-nav" aria-label="Asosiy navigatsiya">
                 <a href="{% url 'advertisements:home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Kashf etish</a>
@@ -45,7 +46,7 @@
             <div class="header-actions">
                 {% if user.is_authenticated %}<a class="header-account" href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user" %}<span>Profilim</span></a>
                 {% else %}<a class="header-account" href="{% url 'accounts:login' %}">Kirish</a>{% endif %}
-                <a class="btn primary header-create" href="{% url 'advertisements:create' %}">{% include "components/icon.html" with name="plus" %} Anketa yaratish</a>
+                <a class="btn primary header-create" href="{% url 'advertisements:create' %}">{% include "components/icon.html" with name="plus" %} E'lon berish</a>
                 <button class="header-icon" type="button" data-open-modal="#menuModal" aria-label="Menyuni ochish" aria-controls="menuModal" aria-expanded="false">{% include "components/icon.html" with name="menu" %}</button>
             </div>
         </div>
@@ -56,8 +57,8 @@
     </main>
 
     <footer class="site-footer">
-        <div><a class="footer-brand" href="{% url 'advertisements:home' %}">UZQIZLAR<span class="brand-dot">.</span></a><p>Yangi tanishuvlar shu yerdan boshlanadi.</p></div>
-        <nav aria-label="Foydali havolalar"><a href="{% url 'core:terms' %}">Foydalanish shartlari</a><a href="{% url 'core:privacy' %}">Maxfiylik</a><span>18+</span></nav>
+        <div><a class="footer-brand" href="{% url 'advertisements:home' %}">BozorJoy<span class="brand-dot">.</span></a><p>Keraklisi topiladi. Ortiqchasi sotiladi.</p></div>
+        <nav aria-label="Foydali havolalar"><a href="{% url 'core:terms' %}">Foydalanish shartlari</a><a href="{% url 'core:privacy' %}">Maxfiylik</a><span>O'zbekiston bo'ylab</span></nav>
     </footer>
 
     <nav class="bottom-nav" aria-label="Mobil navigatsiya">
@@ -79,10 +80,10 @@
             <nav class="menu-links" aria-label="Menyu">
                 <a href="{% url 'advertisements:home' %}">{% include "components/icon.html" with name="home" %} Bosh sahifa {% include "components/icon.html" with name="chevron" %}</a>
                 <a href="{% url 'advertisements:search' %}">{% include "components/icon.html" with name="search" %} Qidiruv {% include "components/icon.html" with name="chevron" %}</a>
-                <a href="{% url 'advertisements:favorites' %}">{% include "components/icon.html" with name="bookmark" %} Saqlangan anketalar {% include "components/icon.html" with name="chevron" %}</a>
+                <a href="{% url 'advertisements:favorites' %}">{% include "components/icon.html" with name="bookmark" %} Saqlangan e'lonlar {% include "components/icon.html" with name="chevron" %}</a>
                 <a href="{% url 'payments:packages' %}">{% include "components/icon.html" with name="spark" %} Premium {% include "components/icon.html" with name="chevron" %}</a>
                 {% if user.is_authenticated %}
-                    <a href="{% url 'advertisements:my_ads' %}">{% include "components/icon.html" with name="image" %} Mening anketalarim {% include "components/icon.html" with name="chevron" %}</a>
+                    <a href="{% url 'advertisements:my_ads' %}">{% include "components/icon.html" with name="image" %} Mening e'lonlarim {% include "components/icon.html" with name="chevron" %}</a>
                     <a href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user" %} Profilim {% include "components/icon.html" with name="chevron" %}</a>
                     <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="btn ghost full-width" type="submit">Hisobdan chiqish</button></form>
                 {% else %}

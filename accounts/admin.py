@@ -14,7 +14,7 @@ class PublishPermissionGrantForm(forms.Form):
     identifier = forms.CharField(
         label="Foydalanuvchi ID",
         max_length=64,
-        help_text="Masalan: UZQIZLAR000012, Django user ID yoki username.",
+        help_text="Masalan: BOZORJOY000012, Django user ID yoki username.",
     )
 
 
@@ -66,7 +66,7 @@ class ProfileAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Anketa ko'rinishi ruxsati",
+            "E'lon ko'rinishi ruxsati",
             {
                 "fields": (
                     "can_publish_ads",
@@ -115,21 +115,21 @@ class ProfileAdmin(admin.ModelAdmin):
                     profile.revoke_ad_publish_permission()
                     self.message_user(
                         request,
-                        f"{profile.public_id} uchun anketa ko'rinishi ruxsati olib tashlandi.",
+                        f"{profile.public_id} uchun e'lon ko'rinishi ruxsati olib tashlandi.",
                         messages.WARNING,
                     )
                 else:
                     profile.grant_ad_publish_permission(request.user)
                     self.message_user(
                         request,
-                        f"{profile.public_id} uchun anketa ko'rinishi ruxsati berildi.",
+                        f"{profile.public_id} uchun e'lon ko'rinishi ruxsati berildi.",
                         messages.SUCCESS,
                     )
                 return redirect("admin:accounts_profile_changelist")
 
         context = {
             **self.admin_site.each_context(request),
-            "title": "ID orqali anketa ruxsati berish",
+            "title": "ID orqali e'lon ruxsati berish",
             "opts": self.model._meta,
             "form": form,
             "profile": profile,
@@ -137,7 +137,7 @@ class ProfileAdmin(admin.ModelAdmin):
         }
         return render(request, "admin/accounts/profile/grant_ad_access.html", context)
 
-    @admin.action(description="Tanlanganlarga anketa ko'rinishi ruxsatini berish")
+    @admin.action(description="Tanlanganlarga e'lon ko'rinishi ruxsatini berish")
     def grant_publish_access(self, request, queryset):
         updated = queryset.update(
             can_publish_ads=True,
@@ -146,7 +146,7 @@ class ProfileAdmin(admin.ModelAdmin):
         )
         self.message_user(request, f"{updated} ta foydalanuvchiga ruxsat berildi.")
 
-    @admin.action(description="Tanlanganlardan anketa ko'rinishi ruxsatini olish")
+    @admin.action(description="Tanlanganlardan e'lon ko'rinishi ruxsatini olish")
     def revoke_publish_access(self, request, queryset):
         updated = queryset.update(
             can_publish_ads=False,

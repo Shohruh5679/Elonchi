@@ -1,0 +1,1 @@
+{% load ui %}{% if ad.price != None %}{{ ad.price|money }} <small>{{ ad.currency_label }} {{ ad.price_suffix }}</small>{% else %}Kelishiladi{% endif %}
