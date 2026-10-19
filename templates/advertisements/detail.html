@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load static ui %}
 
-{% block title %}{{ ad.title }} | BozorJoy{% endblock %}
+{% block title %}{{ ad.title }} | Elonchi{% endblock %}
 {% block meta_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_title %}{{ ad.title }} | BozorJoy{% endblock %}
+{% block og_title %}{{ ad.title }} | Elonchi{% endblock %}
 {% block og_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
 
 {% block content %}
@@ -42,7 +42,7 @@
             {% if ad.contact_method != "telegram" %}<a href="tel:{{ ad.phone }}">{{ ad.phone }}</a>{% endif %}
             {% if ad.contact_method != "phone" and ad.telegram_url %}<a href="{{ ad.telegram_url }}" target="_blank" rel="noopener noreferrer">@{{ ad.telegram_username }}</a>{% endif %}
         </div>
-        <p class="muted purchase-note">Mahsulotni tekshiring, shartlarni sotuvchi bilan kelishing. BozorJoy orqali to'lov yoki yetkazib berish amalga oshirilmaydi.</p>
+        <p class="muted purchase-note">Mahsulotni tekshiring, shartlarni sotuvchi bilan kelishing. Elonchi orqali to'lov yoki yetkazib berish amalga oshirilmaydi.</p>
 
         <div class="action-row">
             <button type="button" class="icon-action js-like {% if liked %}active{% endif %}" aria-label="E'lonni yoqtirish" aria-pressed="{% if liked %}true{% else %}false{% endif %}"

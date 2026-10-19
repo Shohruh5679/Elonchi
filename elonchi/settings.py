@@ -67,7 +67,7 @@ MIDDLEWARE = [
     "core.middleware.SecurityHeadersMiddleware",
 ]
 
-ROOT_URLCONF = "dark_marketplace.urls"
+ROOT_URLCONF = "elonchi.urls"
 
 TEMPLATES = [
     {
@@ -85,7 +85,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "dark_marketplace.wsgi.application"
+WSGI_APPLICATION = "elonchi.wsgi.application"
 
 
 def railway_database_url():

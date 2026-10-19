@@ -41,7 +41,7 @@ async def start(message: Message):
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) != 2:
         await message.answer(
-            "Telegram tasdiqlash uchun /start TOKEN, premium to'lov uchun /start pay_ORDERCODE yuboring."
+            "Elonchi botiga xush kelibsiz! Telegram tasdiqlash uchun /start TOKEN, premium to'lov uchun /start pay_ORDERCODE yuboring."
         )
         return
 

@@ -32,7 +32,7 @@ class AccountTests(TestCase):
         self.assertEqual(user.last_name, "")
         self.assertEqual(user.email, "")
         self.assertEqual(user.profile.phone, "+998901112233")
-        self.assertEqual(user.profile.public_id, f"BOZORJOY{user.id:06d}")
+        self.assertEqual(user.profile.public_id, f"ELONCHI{user.id:06d}")
         self.assertFalse(user.profile.can_publish_ads)
         self.assertIn("_auth_user_id", self.client.session)
 
@@ -93,6 +93,7 @@ class AccountTests(TestCase):
             self.client.post(reverse("accounts:login"), {"username": "missing", "password": "bad"})
         response = self.client.post(reverse("accounts:login"), {"username": "missing", "password": "bad"})
         self.assertEqual(response.status_code, 429)
+
         self.assertEqual(response["Retry-After"], "60")
 
     def test_registration_requires_csrf(self):
@@ -156,3 +157,43 @@ class AccountTests(TestCase):
             self.client.post(reverse("admin:login"), {"username": "missing", "password": "bad"})
         response = self.client.post(reverse("admin:login"), {"username": "missing", "password": "bad"})
         self.assertEqual(response.status_code, 429)
+
+
+class PublicIdMigrationTests(TestCase):
+    def migrate_public_ids(self):
+        from importlib import import_module
+        from types import SimpleNamespace
+
+        from django.apps import apps
+        from django.db import connection, transaction
+
+        migration = import_module("accounts.migrations.0007_elonchi_public_ids")
+        with transaction.atomic():
+            migration.normalize_public_ids(apps, SimpleNamespace(connection=connection))
+
+    def test_existing_account_keeps_credentials_and_permissions(self):
+        from .models import Profile
+
+        user = User.objects.create_user(username="existing_member", password="OriginalPass12345")
+        Profile.objects.filter(user=user).update(public_id="LEGACY000001", can_publish_ads=True)
+        original_password = user.password
+        self.migrate_public_ids()
+        user.refresh_from_db()
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.public_id, f"ELONCHI{user.pk:06d}")
+        self.assertTrue(user.profile.can_publish_ads)
+        self.assertEqual(user.password, original_password)
+        self.assertTrue(self.client.login(username="existing_member", password="OriginalPass12345"))
+
+    def test_imported_ids_cannot_collide_and_rerun_is_stable(self):
+        from .models import Profile
+
+        first = User.objects.create_user(username="first_import")
+        second = User.objects.create_user(username="second_import")
+        Profile.objects.filter(user=first).update(public_id="LEGACY000001")
+        Profile.objects.filter(user=second).update(public_id=f"ELONCHI{first.pk:06d}")
+        Profile.objects.filter(user=first).update(public_id=f"ELONCHI{second.pk:06d}")
+        for _ in range(2):
+            self.migrate_public_ids()
+            for user in (first, second):
+                self.assertEqual(Profile.objects.get(user=user).public_id, f"ELONCHI{user.pk:06d}")

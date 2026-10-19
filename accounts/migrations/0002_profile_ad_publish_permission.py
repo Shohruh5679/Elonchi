@@ -40,7 +40,7 @@ class Migration(migrations.Migration):
             field=models.BooleanField(
                 db_index=True,
                 default=False,
-                verbose_name="Anketani hammaga ko'rsatish ruxsati",
+                verbose_name="E'lonni hammaga ko'rsatish ruxsati",
             ),
         ),
         migrations.AddField(

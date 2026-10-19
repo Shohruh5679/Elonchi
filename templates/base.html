@@ -6,23 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101513">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}BozorJoy{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}BozorJoy - Uy-joy, avtomobil, mahsulotlar, ish va xizmatlar — barchasi BozorJoyda.{% endblock %}">
+    <title>{% block title %}Elonchi{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Elonchi - Uy-joy, avtomobil, mahsulotlar, ish va xizmatlar — barchasi Elonchida.{% endblock %}">
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
-    <meta property="og:site_name" content="BozorJoy">
+    <meta property="og:site_name" content="Elonchi">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
-    <meta property="og:title" content="{% block og_title %}BozorJoy{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}Uy-joy, avtomobil, mahsulotlar, ish va xizmatlar — barchasi BozorJoyda.{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}Elonchi{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Uy-joy, avtomobil, mahsulotlar, ish va xizmatlar — barchasi Elonchida.{% endblock %}">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     {% block og_image %}
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/bozorjoy-social.png' %}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/elonchi-social.png' %}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/bozorjoy-social.png' %}">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/elonchi-social.png' %}">
     {% endblock %}
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="icon" href="/favicon.ico?v=elonchi" sizes="any">
+    <link rel="shortcut icon" href="/favicon.ico?v=elonchi">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
     <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48x48.png' %}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon.png' %}">
@@ -34,9 +34,9 @@
     <a class="skip-link" href="#main-content">Asosiy mazmunga o'tish</a>
     <header class="site-header">
         <div class="header-inner">
-            <a class="brand" href="{% url 'advertisements:home' %}" aria-label="BozorJoy bosh sahifa">
-                <span class="brand-symbol">{% include "components/icon.html" with name="store" %}</span>
-                <span>BozorJoy<span class="brand-dot">.</span></span>
+            <a class="brand" href="{% url 'advertisements:home' %}" aria-label="Elonchi bosh sahifa">
+                <span class="brand-symbol"><img src="{% static 'img/brand-mark.svg' %}" width="42" height="42" alt=""></span>
+                <span>Elonchi<span class="brand-dot">.</span></span>
             </a>
             <nav class="top-nav" aria-label="Asosiy navigatsiya">
                 <a href="{% url 'advertisements:home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Kashf etish</a>
@@ -57,7 +57,7 @@
     </main>
 
     <footer class="site-footer">
-        <div><a class="footer-brand" href="{% url 'advertisements:home' %}">BozorJoy<span class="brand-dot">.</span></a><p>Keraklisi topiladi. Ortiqchasi sotiladi.</p></div>
+        <div><a class="footer-brand" href="{% url 'advertisements:home' %}">Elonchi<span class="brand-dot">.</span></a><p>Keraklisi topiladi. Ortiqchasi sotiladi.</p></div>
         <nav aria-label="Foydali havolalar"><a href="{% url 'core:terms' %}">Foydalanish shartlari</a><a href="{% url 'core:privacy' %}">Maxfiylik</a><span>O'zbekiston bo'ylab</span></nav>
     </footer>
 

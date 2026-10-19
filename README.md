@@ -1,6 +1,8 @@
-# BozorJoy
+# Elonchi
 
-BozorJoy — uy-joy, transport, elektronika, ish, xizmatlar va boshqa mahsulotlar uchun e'lonlar platformasi. 12 ta kategoriya, sotish/ijara/xizmat/ish/qidiruv turlari, UZS va USD narxlari mavjud. Uy-joyga maydon va xonalar, transportga marka, model, yil va yurgan masofa kiritiladi.
+Manba: [Shohruh5679/Elonchi](https://github.com/Shohruh5679/Elonchi).
+
+Elonchi — uy-joy, transport, elektronika, ish, xizmatlar va boshqa mahsulotlar uchun e'lonlar platformasi. 12 ta kategoriya, sotish/ijara/xizmat/ish/qidiruv turlari, UZS va USD narxlari mavjud. Uy-joyga maydon va xonalar, transportga marka, model, yil va yurgan masofa kiritiladi.
 
 E'lonlar moderatsiya va egasining nashr ruxsatidan keyin ommaga ko'rinadi. Sotuvchi tanlagan telefon yoki Telegram kontakti ochiq; like, favorit va e'lon yaratish uchun login kerak. Platforma xaridor bilan sotuvchini bog'laydi, xarid to'lovi yoki yetkazib berishni amalga oshirmaydi.
 
@@ -21,13 +23,15 @@ python manage.py runserver
 
 Lokal `.env.example` SQLite va `DEBUG=True` bilan ishlaydi. PostgreSQL uchun `USE_SQLITE=False` va `DATABASE_URL` yozing. `.env` server environment qiymatlarini almashtirmaydi.
 
-Demo ma'lumotlar: `python manage.py seed_data`. Bu buyruq faqat `DEBUG=True` muhitida 16 ta `[Demo]` e'lon va `bozorjoy_demo / Local-demo-only-42!` test hisobini yaratadi. Takroriy ishga tushirish e'lonlarni ko'paytirmaydi. Admin hisobini alohida `createsuperuser` bilan yarating. Demo bazani productionga ko'chirmang.
+Demo ma'lumotlar: `python manage.py seed_data`. Bu buyruq faqat `DEBUG=True` muhitida 16 ta `[Demo]` e'lon va `elonchi_demo / Local-demo-only-42!` test hisobini yaratadi. Takroriy ishga tushirish e'lonlarni ko'paytirmaydi. Admin hisobini alohida `createsuperuser` bilan yarating. Demo bazani productionga ko'chirmang.
 
-## BozorJoyga o'tish
+## Mavjud bazani yangilash
 
-Mavjud bazani yangilashdan oldin backup oling. `advertisements.0004` shaxsiy anketa maydonlarini olib tashlaydi; `0005` avvalgi e'lonlarni arxivlaydi, eski kategoriyalarni o'chirib qo'yadi va yangi 12 ta kategoriyani yaratadi. Arxiv ommaviy katalog, qidiruv, rasmlar, shaxsiy e'lonlar va saqlanganlar ro'yxatida ko'rinmaydi; administrator ma'lumotlarni ko'ra oladi. Eski yozuvlarni avtomatik qayta nashr qilish amalga oshirilmaydi. Olib tashlangan maydonlarni tiklash uchun oldingi backup kerak.
+Mavjud bazani yangilashdan oldin backup oling va `python manage.py migrate` bajaring. `advertisements.0004` avvalgi profil maydonlarini olib tashlaydi; `0005` avvalgi e'lonlarni arxivlaydi, eski kategoriyalarni o'chirib qo'yadi va yangi 12 ta kategoriyani yaratadi. Arxiv ommaviy katalog, qidiruv, rasmlar, shaxsiy e'lonlar va saqlanganlar ro'yxatida ko'rinmaydi; administrator ma'lumotlarni ko'ra oladi. Eski yozuvlarni avtomatik qayta nashr qilish amalga oshirilmaydi. Olib tashlangan maydonlarni tiklash uchun oldingi backup kerak.
 
-Foydalanuvchi public IDlari `BOZORJOY` prefiksiga yangilanadi. Login, parol va foydalanuvchi bazadagi IDsi o'zgarmaydi.
+`accounts.0007` barcha mavjud public IDlarni `ELONCHI000012` ko'rinishiga yangilaydi. Login, parol, foydalanuvchi bazadagi IDsi va e'lonlar o'zgarmaydi. Oldin qo'llangan migratsiyalar qaytadan bajarilmaydi; ularni `--fake` bilan bekor qilmang.
+
+Django sozlamalari `elonchi.settings`, WSGI ilovasi `elonchi.wsgi:application`, ASGI ilovasi `elonchi.asgi:application`. Hostingda qo'lda kiritilgan start command yoki `DJANGO_SETTINGS_MODULE` bo'lsa, shu nomlarga yangilang. Procfile va Railway konfiguratsiyasi yangi nom bilan tayyor.
 
 ## Tekshiruvlar
 

@@ -6,9 +6,10 @@ class SeoTests(TestCase):
     def test_home_page_uses_current_site_title(self):
         response = self.client.get(reverse("advertisements:home"))
 
-        self.assertContains(response, "<title>BozorJoy: Bosh sahifa</title>", html=True)
+        self.assertContains(response, "<title>Elonchi: Bosh sahifa</title>", html=True)
         self.assertContains(response, 'meta name="description"')
-        self.assertNotContains(response, "Dark Market")
+        self.assertContains(response, '<meta property="og:site_name" content="Elonchi">', html=True)
+        self.assertContains(response, "/static/img/elonchi-social.png")
 
     def test_robots_txt_points_to_sitemap(self):
         response = self.client.get(reverse("core:robots"))
@@ -74,7 +75,7 @@ class ProductionTests(TestCase):
                  ({"USE_SQLITE": "True"}, "PostgreSQL")]
         for changes, expected in cases:
             with self.subTest(changes=changes):
-                result = subprocess.run([sys.executable, "-c", "import dark_marketplace.settings"],
+                result = subprocess.run([sys.executable, "-c", "import elonchi.settings"],
                     env=dict(baseline, **changes), capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(expected, result.stderr)

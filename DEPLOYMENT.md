@@ -22,6 +22,8 @@ Railway CLI va [rasmiy hujjat](https://docs.railway.com/infrastructure-as-code) 
 2. `.env.production.example` bo'yicha variables kiriting. `ALLOWED_HOSTS` ichiga haqiqiy domen, Railway domeni va `healthcheck.railway.app` ni qo'shing.
 3. Doimiy volume ulab `MEDIA_ROOT=/data/media` qiling; app foydalanuvchisiga yozish ruxsati bering. Bir nechta replica uchun umumiy doimiy storage kerak; mahalliy volume bilan bitta replica ishlating.
 4. `railway.toml` pre-deploy bosqichida migratsiyani, startda collectstatic va Gunicornni bajaradi. `/ready/` DB va cacheni tekshiradi. `/health/` jarayon ishlayotganini bildiradi. Bu ikki yo'l HTTP orqali ham ishlaydi; foydalanuvchi sahifalari HTTPSga yo'naltiriladi.
+
+   Django paketi `elonchi` deb nomlangan. Dashboarddagi qo'lda kiritilgan start command ham `python manage.py collectstatic --noinput && gunicorn elonchi.wsgi:application -c gunicorn.conf.py` bo'lishi kerak. `DJANGO_SETTINGS_MODULE` alohida berilgan bo'lsa `elonchi.settings` ishlating. GitHub source: `Shohruh5679/Elonchi`, branch: `main`.
 5. Bir marta `python manage.py createsuperuser` ishlating. Avtomatik bootstrap zarur bo'lsa `DJANGO_SUPERUSER_*` ni vaqtincha berib `python manage.py ensure_admin` ishlating va keyin password variable ni o'chiring. Buyruq mavjud hisobni ko'tarmaydi va parolini almashtirmaydi.
 
 6. Botni alohida service/workerda `python telegram_bot.py` bilan ishlating, faqat bitta polling nusxa qoldiring. Bot service uchun web `SITE_URL`, `BOT_TOKEN`, `BOT_API_SECRET` kerak; DB ulanishini berish shart emas. Bot service web uchun `railway.toml` start/predeploy/healthcheck sozlamalarini ishlatmasin: service sozlamalarida config pathni ajrating va start commandni botga almashtiring.

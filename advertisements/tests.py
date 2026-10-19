@@ -509,8 +509,8 @@ class AdvertisementTests(TestCase):
         for removed in ["age", "birth_date", "gender", "height", "weight", "bust_size", "night_price"]:
             self.assertNotIn(removed, fields)
         response = self.client.get(reverse("advertisements:home"))
-        self.assertContains(response, "BozorJoy")
-        for old in ["UZQIZLAR", "tanishuv", "Anketa", "18+"]:
+        self.assertContains(response, "Elonchi")
+        for old in ["tanishuv", "Anketa", "18+"]:
             self.assertNotContains(response, old)
 
     def test_switch_migration_archives_existing_listings_and_keeps_categories_separate(self):

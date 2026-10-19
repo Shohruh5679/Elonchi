@@ -1,6 +1,6 @@
 [deploy]
 preDeployCommand = "python manage.py migrate --noinput"
-startCommand = "python manage.py collectstatic --noinput && gunicorn dark_marketplace.wsgi:application -c gunicorn.conf.py"
+startCommand = "python manage.py collectstatic --noinput && gunicorn elonchi.wsgi:application -c gunicorn.conf.py"
 healthcheckPath = "/ready/"
 healthcheckTimeout = 60
 restartPolicyType = "ON_FAILURE"

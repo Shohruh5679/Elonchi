@@ -55,10 +55,10 @@ def sample_image(index, kind):
         draw.rectangle((325, 245, 635, 465), fill="#718e68")
         draw.polygon([(300, 505), (660, 505), (725, 555), (235, 555)], fill=ink)
         draw.line((400, 555, 560, 555), fill=light, width=8)
-    draw.text((35, 30), "BozorJoy / DEMO", fill=ink, font_size=28)
+    draw.text((35, 30), "Elonchi / DEMO", fill=ink, font_size=28)
     buffer = BytesIO()
     image.save(buffer, "JPEG", quality=88)
-    return ContentFile(buffer.getvalue(), name=f"bozorjoy-demo-{index}.jpg")
+    return ContentFile(buffer.getvalue(), name=f"elonchi-demo-{index}.jpg")
 
 
 class Command(BaseCommand):
@@ -71,7 +71,7 @@ class Command(BaseCommand):
         for index, (slug, name, kind) in enumerate(MARKETPLACE_CATEGORIES):
             categories[slug], _ = Category.objects.get_or_create(
                 slug=slug, defaults={"name": name, "kind": kind, "sort_order": index})
-        user, created = get_user_model().objects.get_or_create(username="bozorjoy_demo")
+        user, created = get_user_model().objects.get_or_create(username="elonchi_demo")
         if created:
             user.set_password("Local-demo-only-42!")
             user.save()
@@ -83,12 +83,12 @@ class Command(BaseCommand):
             if Advertisement.objects.filter(owner=user, title=title, category__is_active=True).exists():
                 continue
             ad = Advertisement.objects.create(
-                owner=user, contact_name="BozorJoy demo", category=categories[slug], title=title,
+                owner=user, contact_name="Elonchi demo", category=categories[slug], title=title,
                 short_description="Bu namuna e'lon. Haqiqiy savdo taklifi emas.",
-                description="BozorJoy imkoniyatlarini sinash uchun yaratilgan namuna. Bu e'londan xarid qilish mumkin emas.",
+                description="Elonchi imkoniyatlarini sinash uchun yaratilgan namuna. Bu e'londan xarid qilish mumkin emas.",
                 region="Toshkent", city=["Yunusobod", "Chilonzor", "Mirzo Ulug'bek"][index % 3],
                 phone="+998000000000", price=price, currency=currency, listing_type=listing_type,
                 status=Advertisement.Status.APPROVED, published_at=timezone.now(), **extras)
             AdvertisementImage.objects.create(advertisement=ad, image=sample_image(index, categories[slug].kind), is_main=True)
             count += 1
-        self.stdout.write(self.style.SUCCESS(f"{count} ta demo e'lon yaratildi. Demo hisob: bozorjoy_demo / Local-demo-only-42!"))
+        self.stdout.write(self.style.SUCCESS(f"{count} ta demo e'lon yaratildi. Demo hisob: elonchi_demo / Local-demo-only-42!"))

@@ -6,8 +6,8 @@ from django.views.static import serve
 from django_ratelimit.decorators import ratelimit
 
 admin.site.login = ratelimit(key="ip", rate="5/m", method="POST", block=True)(admin.site.login)
-admin.site.site_header = "BozorJoy boshqaruvi"
-admin.site.site_title = "BozorJoy admin"
+admin.site.site_header = "Elonchi boshqaruvi"
+admin.site.site_title = "Elonchi admin"
 admin.site.index_title = "Platforma boshqaruvi"
 
 handler403 = "core.views.permission_denied_view"

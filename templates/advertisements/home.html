@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}BozorJoy: Bosh sahifa{% endblock %}
-{% block meta_description %}BozorJoy — uy-joy, avtomobil, elektronika, ish va xizmatlar uchun e'lonlar. O'zbekiston bo'ylab xarid qiling, soting yoki ijaraga oling.{% endblock %}
+{% block title %}Elonchi: Bosh sahifa{% endblock %}
+{% block meta_description %}Elonchi — uy-joy, avtomobil, elektronika, ish va xizmatlar uchun e'lonlar. O'zbekiston bo'ylab xarid qiling, soting yoki ijaraga oling.{% endblock %}
 {% block content %}
 <section class="discovery-hero">
     <div class="hero-copy">
         <span class="eyebrow"><span class="status-dot"></span> HAMMASI BIR JOYDA</span>
-        <h1>Keraklisi topiladi.<br><span>BozorJoyda.</span></h1>
+        <h1>Keraklisi topiladi.<br><span>Elonchida.</span></h1>
         <p class="hero-description">Yangi uy, orzudagi avtomobil yoki kerakli buyum. Yaqiningizdan toping, o'zingiznikini soting.</p>
         <form action="{% url 'advertisements:search' %}" method="get" class="hero-search" role="search">
             <label class="hero-search-field">{% include "components/icon.html" with name="search" %}<span class="sr-only">E'lon qidirish</span><input type="search" name="q" placeholder="Uy, avtomobil, telefon..." maxlength="160"></label>
@@ -30,7 +30,7 @@
 </section>
 <section class="explore-section" aria-labelledby="explore-title">
     <div class="section-head explore-heading"><div><span class="eyebrow">YANGI TAKLIFLAR</span><h2 id="explore-title">Bugun e'tiboringizga<span class="accent-text">.</span></h2></div><a class="text-link" href="{% url 'advertisements:search' %}">Barcha e'lonlar {% include "components/icon.html" with name="arrow-up" %}</a></div>
-    <div class="listing-grid">{% for ad in ads %}{% include "advertisements/_card.html" %}{% empty %}<div class="empty-state"><span class="empty-symbol">{% include "components/icon.html" with name="store" %}</span><h3>Birinchi e'lon sizdan bo'lsin</h3><p>Uy-joy, avtomobil, mahsulot yoki xizmatingizni BozorJoyga joylang.</p><a class="btn primary" href="{% url 'advertisements:create' %}">E'lon berish {% include "components/icon.html" with name="plus" %}</a></div>{% endfor %}</div>
+    <div class="listing-grid">{% for ad in ads %}{% include "advertisements/_card.html" %}{% empty %}<div class="empty-state"><span class="empty-symbol">{% include "components/icon.html" with name="store" %}</span><h3>Birinchi e'lon sizdan bo'lsin</h3><p>Uy-joy, avtomobil, mahsulot yoki xizmatingizni Elonchiga joylang.</p><a class="btn primary" href="{% url 'advertisements:create' %}">E'lon berish {% include "components/icon.html" with name="plus" %}</a></div>{% endfor %}</div>
     {% include "components/pagination.html" %}
 </section>
 <aside class="community-banner"><span class="community-icon">{% include "components/icon.html" with name="store" %}</span><div><h2>Sizga ortiqcha. Kimgadir kerak.</h2><p>Rasm qo'shing, narx belgilang va xaridoringizni toping.</p></div><a class="btn primary" href="{% url 'advertisements:create' %}">E'lon joylash {% include "components/icon.html" with name="arrow-up" %}</a></aside>
