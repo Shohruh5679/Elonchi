@@ -1,5 +1,9 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.core.cache import cache
+from django.core.management import call_command
+from unittest.mock import patch
+from io import StringIO
 from django.urls import reverse
 
 
@@ -7,6 +11,9 @@ User = get_user_model()
 
 
 class AccountTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
     def test_registration_creates_profile_and_logs_in(self):
         response = self.client.post(
             reverse("accounts:register"),
@@ -79,3 +86,73 @@ class AccountTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.first_name, "Edited")
         self.assertEqual(user.profile.phone, "+998901112255")
+
+    @patch("django_ratelimit.core.time.time", return_value=1700000000)
+    def test_login_rate_limit_returns_429(self, _clock):
+        for _ in range(5):
+            self.client.post(reverse("accounts:login"), {"username": "missing", "password": "bad"})
+        response = self.client.post(reverse("accounts:login"), {"username": "missing", "password": "bad"})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response["Retry-After"], "60")
+
+    def test_registration_requires_csrf(self):
+        from django.test import Client
+        response = Client(enforce_csrf_checks=True).post(reverse("accounts:register"), {})
+        self.assertEqual(response.status_code, 403)
+
+    def test_profile_change_revokes_telegram_verification(self):
+        user = User.objects.create_user(username="verified", password="StrongPass12345")
+        user.profile.telegram = "old_name"
+        user.profile.telegram_verified = True
+        user.profile.telegram_user_id = 123
+        user.profile.save()
+        self.client.force_login(user)
+        response = self.client.post(reverse("accounts:profile_edit"), {
+            "first_name": "User", "last_name": "Name", "email": "user@example.com",
+            "phone": "+998901112266", "telegram": "new_name",
+        })
+        self.assertEqual(response.status_code, 302)
+        user.profile.refresh_from_db()
+        self.assertFalse(user.profile.telegram_verified)
+        self.assertIsNone(user.profile.telegram_user_id)
+
+    def test_ensure_admin_never_promotes_or_resets_existing_user(self):
+        user = User.objects.create_user(username="existing", password="OriginalPass12345")
+        with patch.dict("os.environ", {
+            "DJANGO_SUPERUSER_USERNAME": user.username,
+            "DJANGO_SUPERUSER_PASSWORD": "DifferentPass12345",
+        }):
+            call_command("ensure_admin", stdout=StringIO())
+        user.refresh_from_db()
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertTrue(user.check_password("OriginalPass12345"))
+
+    def test_seed_data_refuses_production(self):
+        from django.core.management.base import CommandError
+        with override_settings(DEBUG=False), self.assertRaises(CommandError):
+            call_command("seed_data", stdout=StringIO())
+
+    def test_staff_without_profile_permission_cannot_grant_access(self):
+        staff = User.objects.create_user(username="restricted_staff", is_staff=True)
+        self.client.force_login(staff)
+        response = self.client.post(reverse("admin:accounts_profile_grant_ad_access"), {
+            "identifier": staff.profile.public_id,
+        })
+        self.assertEqual(response.status_code, 403)
+        staff.profile.refresh_from_db()
+        self.assertFalse(staff.profile.can_publish_ads)
+
+    def test_unassigned_phone_does_not_collide_with_new_profile(self):
+        first = User.objects.create_user(username="first")
+        first.profile.phone = "+998000000002"
+        first.profile.save()
+        second = User.objects.create_user(username="second")
+        self.assertIsNone(second.profile.phone)
+
+    @patch("django_ratelimit.core.time.time", return_value=1700000000)
+    def test_admin_login_cannot_bypass_rate_limit(self, _clock):
+        for _ in range(5):
+            self.client.post(reverse("admin:login"), {"username": "missing", "password": "bad"})
+        response = self.client.post(reverse("admin:login"), {"username": "missing", "password": "bad"})
+        self.assertEqual(response.status_code, 429)

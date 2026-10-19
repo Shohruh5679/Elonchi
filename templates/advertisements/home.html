@@ -1,53 +1,41 @@
 {% extends "base.html" %}
-
 {% block title %}UZQIZLAR: Bosh sahifa{% endblock %}
-{% block meta_description %}UZQIZLAR - Toshkent va O'zbekiston bo'yicha tanishuv va xizmat anketalari, qidiruv va premium e'lonlar.{% endblock %}
-{% block og_title %}UZQIZLAR: Bosh sahifa{% endblock %}
-{% block og_description %}Toshkent va O'zbekiston bo'yicha tanishuv va xizmat anketalari, qidiruv va premium e'lonlar.{% endblock %}
-{% block main_class %}main-shell classic-content{% endblock %}
-
+{% block meta_description %}O'zbekiston bo'ylab anketalarni kashf eting. Hudud bo'yicha qidiring, yoqqanlarini saqlang va tanishing.{% endblock %}
 {% block content %}
-<nav class="breadcrumb-line" aria-label="Breadcrumb">
-    <span class="pin-small"></span>
-    <a href="{% url 'advertisements:home' %}">Bosh sahifa</a>
-</nav>
-
-<div class="telegram-actions">
-    <a class="telegram-subscribe" href="{% if public_telegram_url %}{{ public_telegram_url }}{% else %}#{% endif %}" {% if public_telegram_url %}target="_blank" rel="noopener"{% endif %}>
-        Telegram kanalimizga obuna bo'ling
-    </a>
-    {% if admin_telegram_url %}
-        <a class="telegram-admin-link" href="{{ admin_telegram_url }}" target="_blank" rel="noopener">
-            Admin bilan bog'lanish
-        </a>
-    {% endif %}
-</div>
-
-<section class="classic-heading">
-    <h1>Xizmat anketalari. Qidiruv va tanishuv e'lonlari</h1>
-    <p>{{ approved_count }} ta ochiq anketa. Yangi anketalar admin statusni tasdiqlab, foydalanuvchi ID'siga ruxsat bergandan keyin saytda chiqadi.</p>
+<section class="discovery-hero">
+    <div class="hero-copy">
+        <span class="eyebrow"><span class="status-dot"></span> O'ZBEKISTON BO'YLAB</span>
+        <h1>Yangi tanishuv.<br><span>Yangi taassurot.</span></h1>
+        <p class="hero-description">O'zingizga yaqin insonlar va xizmatlarni kashf eting. Tanlang, saqlang va suhbatni boshlang.</p>
+        <form action="{% url 'advertisements:search' %}" method="get" class="hero-search" role="search">
+            <label class="hero-search-field">{% include "components/icon.html" with name="search" %}<span class="sr-only">Ism yoki xizmat bo'yicha qidirish</span><input type="search" name="q" placeholder="Kimni yoki nimani izlayapsiz?" maxlength="160"></label>
+            <button class="btn primary" type="submit">Qidirish {% include "components/icon.html" with name="arrow" %}</button>
+        </form>
+        <div class="hero-meta"><span>{% include "components/icon.html" with name="shield" %} Moderatsiyadan o'tgan anketalar</span><span class="hero-count">{{ approved_count }} ta anketa</span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+        <div class="orbit-scene" data-tilt="6">
+            <div class="scene-grid"></div><div class="orbit-ring ring-one"></div><div class="orbit-ring ring-two"></div>
+            <div class="orbit-core"><div class="core-inner">{% include "components/icon.html" with name="spark" %}</div></div>
+            <div class="floating-note note-top"><span class="note-icon">{% include "components/icon.html" with name="pin" %}</span><span>Sizga yaqin<br><strong>Yangi imkoniyatlar</strong></span></div>
+            <div class="floating-note note-bottom"><span class="note-avatars"><i></i><i></i><i></i></span><span>Bir qadam yaqinroq<span class="note-line"></span></span>{% include "components/icon.html" with name="heart" %}</div>
+            <span class="scene-spark spark-one">+</span><span class="scene-spark spark-two">+</span><span class="orbit-dot"></span>
+        </div>
+        <span class="art-caption">TANISHUVLAR OLAMINI KASHF ETING</span>
+    </div>
 </section>
 
-<section class="category-strip classic-category-strip" aria-label="Kategoriyalar">
-    <a class="category-chip active" href="{% url 'advertisements:home' %}">Hammasi</a>
-    {% for category in categories %}
-        <a class="category-chip" href="{% url 'advertisements:search' %}?category={{ category.pk }}">{{ category.name }}</a>
-    {% endfor %}
+<section class="explore-section" aria-labelledby="explore-title">
+    <div class="section-head explore-heading"><div><span class="eyebrow">SIZ UCHUN</span><h2 id="explore-title">E'tiboringizga arziydi<span class="accent-text">.</span></h2></div><a class="text-link" href="{% url 'advertisements:search' %}">Barcha anketalar {% include "components/icon.html" with name="arrow-up" %}</a></div>
+    <nav class="category-strip" aria-label="Kategoriyalar"><a class="category-chip active" href="{% url 'advertisements:home' %}" aria-current="page">{% include "components/icon.html" with name="spark" %} Barchasi</a>{% for category in categories %}<a class="category-chip" href="{% url 'advertisements:search' %}?category={{ category.pk }}">{{ category.name }}</a>{% endfor %}<a class="category-chip filter-chip" href="{% url 'advertisements:search' %}">{% include "components/icon.html" with name="filter" %} Filtrlar</a></nav>
+    <div class="listing-grid">
+        {% for ad in ads %}{% include "advertisements/_card.html" %}
+        {% empty %}<div class="empty-state"><span class="empty-symbol">{% include "components/icon.html" with name="spark" %}</span><h3>Yangi tanishuvlar hali oldinda</h3><p>Hozircha ochiq anketa yo'q. O'z anketangizni yarating va birinchi qadamni qo'ying.</p><a class="btn primary" href="{% url 'advertisements:create' %}">Anketa yaratish {% include "components/icon.html" with name="plus" %}</a></div>{% endfor %}
+    </div>
+    {% include "components/pagination.html" %}
 </section>
 
-<section class="classic-listing">
-    {% for ad in ads %}
-        {% include "advertisements/_card.html" %}
-    {% empty %}
-        <section class="empty-state">
-            <div class="skeleton-card"></div>
-            <h1>Hozircha ochiq anketa yo'q</h1>
-            <p>Admin statusni tasdiqlab, foydalanuvchi ID'siga ruxsat bergan anketalar shu yerda chiqadi.</p>
-        </section>
-    {% endfor %}
-</section>
-
-{% if page_obj.has_next %}
-    <a class="btn ghost load-more-inline" href="?page={{ page_obj.next_page_number }}">Keyingilar</a>
+{% if public_telegram_url or admin_telegram_url %}
+<aside class="community-banner"><span class="community-icon">{% include "components/icon.html" with name="send" %}</span><div><h2>Aloqada bo'lamiz.</h2><p>Yangiliklar va savollar uchun Telegramda uchrashamiz.</p></div><div class="split-actions">{% if public_telegram_url %}<a class="btn primary" href="{{ public_telegram_url }}" target="_blank" rel="noopener noreferrer">Kanalga o'tish {% include "components/icon.html" with name="arrow-up" %}</a>{% endif %}{% if admin_telegram_url %}<a class="btn ghost" href="{{ admin_telegram_url }}" target="_blank" rel="noopener noreferrer">Admin bilan bog'lanish</a>{% endif %}</div></aside>
 {% endif %}
 {% endblock %}

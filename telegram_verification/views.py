@@ -1,7 +1,12 @@
-import json
 
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction, IntegrityError
+from accounts.models import Profile
+from django.views.decorators.cache import never_cache
+from django_ratelimit.decorators import ratelimit
+from core.bot_api import read_bot_payload
+from advertisements.models import normalize_telegram_username
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -13,14 +18,21 @@ from .models import TelegramVerificationToken
 
 
 @login_required
+@never_cache
+@ratelimit(key="user", rate="10/h", block=True)
 def create_token(request):
-    token = TelegramVerificationToken.objects.create(
-        user=request.user,
-        expires_at=timezone.now() + timezone.timedelta(minutes=20),
-    )
+    token = TelegramVerificationToken.objects.filter(
+        user=request.user, used_at__isnull=True, expires_at__gt=timezone.now()
+    ).first()
+    if token is None:
+        token = TelegramVerificationToken.objects.create(
+            user=request.user,
+            expires_at=timezone.now() + timezone.timedelta(minutes=20),
+        )
     bot_link = ""
-    if request.GET.get("bot"):
-        bot_link = f"https://t.me/{request.GET['bot']}?start={token.token}"
+    username = normalize_telegram_username(settings.TELEGRAM_BOT_USERNAME)
+    if username:
+        bot_link = f"https://t.me/{username}?start={token.token}"
     messages.info(request, "Telegram tasdiqlash tokeni 20 daqiqa amal qiladi.")
     return render(
         request,
@@ -31,20 +43,19 @@ def create_token(request):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def bot_verify(request):
-    secret = request.headers.get("X-Site-Secret", "")
-    if secret != settings.SECRET_KEY:
-        return JsonResponse({"ok": False, "error": "unauthorized"}, status=403)
-    try:
-        payload = json.loads(request.body.decode("utf-8"))
-    except json.JSONDecodeError:
-        return JsonResponse({"ok": False, "error": "invalid_json"}, status=400)
+    payload, error = read_bot_payload(request)
+    if error is not None:
+        return error
 
     token_value = payload.get("token")
     telegram_user_id = payload.get("telegram_user_id")
     telegram_username = payload.get("telegram_username", "")
+    if not isinstance(token_value, str) or not 1 <= len(token_value) <= 96:
+        return JsonResponse({"ok": False, "error": "invalid_token"}, status=400)
     try:
-        token = TelegramVerificationToken.objects.select_related("user__profile").get(
+        token = TelegramVerificationToken.objects.select_for_update().get(
             token=token_value
         )
     except TelegramVerificationToken.DoesNotExist:
@@ -53,10 +64,14 @@ def bot_verify(request):
     if not token.is_valid:
         return JsonResponse({"ok": False, "error": "token_expired_or_used"}, status=400)
 
-    token.mark_used(telegram_user_id=telegram_user_id, telegram_username=telegram_username)
-    profile = token.user.profile
+    profile = Profile.objects.select_for_update().get(user_id=token.user_id)
     profile.telegram_verified = True
-    if telegram_username:
-        profile.telegram = telegram_username
-    profile.save(update_fields=["telegram_verified", "telegram", "updated_at"])
+    profile.telegram_user_id = telegram_user_id
+    profile.telegram = telegram_username
+    try:
+        with transaction.atomic():
+            profile.save(update_fields=["telegram_verified", "telegram_user_id", "telegram", "updated_at"])
+    except IntegrityError:
+        return JsonResponse({"ok": False, "error": "telegram_already_linked"}, status=409)
+    token.mark_used(telegram_user_id=telegram_user_id, telegram_username=telegram_username)
     return JsonResponse({"ok": True, "username": token.user.username})

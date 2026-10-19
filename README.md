@@ -1,188 +1,47 @@
 # UZQIZLAR
 
-Django + PostgreSQL asosida yozilgan xizmat e'lonlari platformasi. Interfeys qora rangda, mobilga mos, bosh sahifa vertikal scroll-snap feed bilan ishlaydi. Login qilmagan foydalanuvchiga anketa yaratish, like, favorit va kontakt ma'lumotlari cheklanadi.
+Django + PostgreSQL asosidagi e'lonlar platformasi. Anketalar moderatsiya va egasining nashr ruxsatidan keyin ommaga ko'rinadi. Kontaktlar tasdiqlangan anketalarda ochiq; like, favorit va anketa yaratish uchun login kerak.
 
-## Texnologiyalar
+Python 3.12, Django 5.2 LTS, PostgreSQL va productionda Redis ishlatiladi.
 
-- Python 3.11+
-- Django
-- Django REST Framework
-- PostgreSQL
-- Pillow
-- django-filter
-- django-cors-headers
-- django-ratelimit
-- Aiogram 3
-- Gunicorn
-- WhiteNoise
+## Lokal ishga tushirish (PowerShell)
 
-## PostgreSQL sozlash
-
-PostgreSQL ichida database yarating:
-
-```sql
-CREATE DATABASE dark_marketplace;
-CREATE USER dark_user WITH PASSWORD 'dark_password';
-GRANT ALL PRIVILEGES ON DATABASE dark_marketplace TO dark_user;
-```
-
-`.env.example` faylidan `.env` yarating va qiymatlarni to'ldiring:
-
-```env
-SECRET_KEY=your-secret-key
-DEBUG=True
-DATABASE_URL=postgres://dark_user:dark_password@127.0.0.1:5432/dark_marketplace
-ALLOWED_HOSTS=127.0.0.1,localhost
-BOT_TOKEN=your-telegram-bot-token
-SITE_URL=http://127.0.0.1:8000
-USE_SQLITE=False
-```
-
-PostgreSQL ulanish xatosi chiqsa, `.env` ichidagi `DATABASE_URL` parol va database nomi sizdagi PostgreSQL bilan bir xil emas. Tez demo uchun vaqtincha `USE_SQLITE=True` qo'yib quyidagilarni ishlatish mumkin:
-
-```bash
-python manage.py migrate
-python manage.py seed_data
-python manage.py runserver
-```
-
-PostgreSQL rejimida esa `USE_SQLITE=False` bo'lishi va `DATABASE_URL` real login/parolga mos bo'lishi kerak.
-
-## Windows ishga tushirish
-
-```bash
-python -m venv venv
-venv\Scripts\activate
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py seed_data
 python manage.py runserver
 ```
 
-## Linux/macOS ishga tushirish
+Lokal `.env.example` SQLite va `DEBUG=True` bilan ishlaydi. PostgreSQL uchun `USE_SQLITE=False` va `DATABASE_URL` yozing. `.env` server environment qiymatlarini almashtirmaydi.
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py seed_data
-python manage.py runserver
+Demo ma'lumotlar: `python manage.py seed_data`. Bu buyruq faqat `DEBUG=True` muhitida ishlaydi; yangi demo admin `admin / admin123321`, yangi demo userlar `user1..user10 / user12345`. Mavjud admin paroli o'zgartirilmaydi. Demo bazani productionga ko'chirmang.
+
+## Tekshiruvlar
+
+```powershell
+python manage.py test --noinput
+python manage.py makemigrations --check --dry-run
+pip check
+pip install pip-audit
+python -m pip_audit -r requirements.txt
 ```
 
-## Telegram bot
+Testlar odatda alohida SQLite bazada ishlaydi. PostgreSQL uchun `DATABASE_URL` va `USE_SQLITE_FOR_TESTS=False` bering. GitHub Actions PostgreSQL va Redis bilan shu tekshiruvlarni bajarish uchun sozlangan.
 
-`.env` ichida `BOT_TOKEN`, `SITE_URL` va `SECRET_KEY` to'g'ri bo'lishi kerak.
-Premium uchun `PAYMENT_TELEGRAM_USERNAME` qiymatiga bot username yozilsa, premium order sahifasida Telegram tugmasi chiqadi.
+UI grafit va yashil ranglarda, CSS 3D animatsiyalar bilan ishlaydi. Telefonlarda pastki navigatsiya, moslashuvchan kartochkalar va bosqichli anketa formasi mavjud. `prefers-reduced-motion` sozlamasi hurmat qilinadi; JavaScript o'chirilsa anketa formasi barcha bosqichlarini ko'rsatadi. Ikonkalar va animatsiyalar lokal fayllardan yuklanadi.
 
-```bash
-python telegram_bot.py
-```
+## Telegram va premium
 
-Saytdagi `Telegram tasdiqlash` sahifasi token beradi. Botga quyidagi formatda yuboriladi:
+`BOT_TOKEN`, alohida tasodifiy `BOT_API_SECRET` (kamida 32 belgi), `TELEGRAM_BOT_USERNAME` va `SITE_URL` sozlang. `python telegram_bot.py` alohida workerda ishlaydi; bot va web uchun `BOT_API_SECRET` bir xil bo'lsin. Django `SECRET_KEY` botga kerak emas. Bot API kaliti bo'sh bo'lsa endpointlar yopiq.
 
-```bash
-/start TOKEN
-```
+`/telegram/verify/` sahifasidagi token 20 daqiqa amal qiladi va bir marta ishlatiladi. `/start TOKEN` hisobni tasdiqlaydi. Telegram nomi profilda o'zgarsa, qayta tasdiqlash talab qilinadi.
 
-Premium to'lov orderi uchun:
+Premium to'lovlarni tegishli huquqi bor administrator yaratadi. `/pay ORDERCODE` faqat tekshiruvga yuboradi; bank tranzaksiyasini tasdiqlamaydi. Admin to'lovni tekshirib aktivlashtiradi. Takroriy aktivlashtirish muddatni o'zgartirmaydi; yangi to'lov mavjud premium muddatiga qo'shiladi.
 
-```bash
-/pay ORDERCODE
-```
+Production deploy, HTTPS, doimiy media, SMTP, backup va rollback: [DEPLOYMENT.md](DEPLOYMENT.md).
 
-Yoki order sahifasidagi Telegram tugmasi orqali `/start pay_ORDERCODE` yuboriladi. Bot orderni `Admin tekshiruvida` holatiga o'tkazadi. Admin panelda `Premium orders` ichidan orderni tanlab `Tanlangan buyurtmalarni aktiv qilish` actionini bossa, anketa premium bo'ladi.
-
-## Test ma'lumotlari
-
-```bash
-python manage.py seed_data
-```
-
-Yaratiladigan admin:
-
-```text
-username: admin
-password: admin123321
-```
-
-## Premium tariflar
-
-Default tariflar migratsiya orqali yaratiladi:
-
-```text
-1 kunlik reklama  - 100 000 so'm
-3 kunlik reklama  - 300 000 so'm
-7 kunlik reklama  - 700 000 so'm
-15 kunlik reklama - 1 500 000 so'm
-30 kunlik reklama - 3 000 000 so'm
-```
-
-Admin panelda `/admin/payments/premiumpackage/` sahifasidan tarif nomi, kun soni, narxi va aktivligini o'zgartirish mumkin. `/premium/` sahifasida admin uchun tarif va buyurtmalar linki chiqadi.
-
-## Testlar
-
-```bash
-python manage.py test
-```
-
-Test paytida, agar `DATABASE_URL` berilmagan bo'lsa, loyiha SQLite test fallback ishlatadi. Oddiy ishga tushirish PostgreSQL `DATABASE_URL` orqali ishlaydi.
-
-## Muhim sahifalar
-
-- `/` - bosh sahifa feed
-- `/search/` - qidiruv va filtr
-- `/accounts/register/` - ro'yxatdan o'tish
-- `/accounts/login/` - login
-- `/accounts/profile/` - profil
-- `/ads/new/` - yangi anketa
-- `/ads/mine/` - mening anketalarim
-- `/ads/favorites/` - favoritlar
-- `/premium/` - premium paketlar
-- `/telegram/verify/` - Telegram tasdiqlash
-- `/admin/` - admin panel
-
-## Production eslatmalar
-
-`.env` ichida `DEBUG=False`, kuchli `SECRET_KEY`, real `ALLOWED_HOSTS`, HTTPS va secure cookie sozlamalarini ishlating. Fayllar `media/`, statik fayllar esa `staticfiles/` orqali deploy qilinadi.
-`SERVE_MEDIA_FILES=True` qiymati yuklangan rasmlarni Django orqali ko'rsatadi. Katta trafikda media fayllar uchun Nginx/CDN yoki S3-compatible storage ishlatish yaxshiroq.
-
-## Railway deploy
-
-Loyiha Railway + PostgreSQL uchun tayyorlangan:
-
-- `Procfile` migrate, collectstatic va gunicorn start commandni bajaradi.
-- `runtime.txt` Python 3.11 ni ko'rsatadi.
-- `WhiteNoise` production static fayllarni serve qiladi.
-- `DATABASE_URL` bo'lmasa, Railway PostgreSQL `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGPORT` env'lari avtomatik ishlatiladi.
-
-Railway Variables bo'limida kamida quyidagilarni yozing:
-
-```env
-SECRET_KEY=strong-random-secret
-DEBUG=False
-ALLOWED_HOSTS=your-domain.uz,your-app.up.railway.app
-CSRF_TRUSTED_ORIGINS=https://your-domain.uz,https://your-app.up.railway.app
-SITE_URL=https://your-domain.uz
-SERVE_MEDIA_FILES=True
-USE_SQLITE=False
-ADMIN_TELEGRAM_USERNAME=your_admin_username
-BOT_TOKEN=your_bot_token
-DJANGO_SUPERUSER_USERNAME=admin
-DJANGO_SUPERUSER_PASSWORD=strong-admin-password
-DJANGO_SUPERUSER_EMAIL=admin@example.com
-```
-
-Railway PostgreSQL service qo'shsangiz, `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGPORT` qiymatlarini app service variables ichida Postgres service'dan reference qiling. Railway public domain chiqsa, `RAILWAY_PUBLIC_DOMAIN` ham avtomatik qo'shiladi.
-
-Domain ulaganda:
-
-```env
-ALLOWED_HOSTS=your-domain.uz,www.your-domain.uz,your-app.up.railway.app
-CSRF_TRUSTED_ORIGINS=https://your-domain.uz,https://www.your-domain.uz,https://your-app.up.railway.app
-SITE_URL=https://your-domain.uz
-```
-
-Eslatma: Railway filesystem doimiy emas. User yuklagan rasmlar yo'qolmasligi uchun productionda Railway Volume (`MEDIA_ROOT=/data/media`) yoki S3-compatible storage ishlating. Volume ulanmasa, deploy/restartdan keyin eski rasmlar fayli yo'qolishi mumkin.
+Oxirgi tekshiruv natijalari va live muhitda qolgan ishlar: [VALIDATION.md](VALIDATION.md).

@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.validators import validate_uz_phone
+from core.images import sanitize_image, validate_image
 
 
 TELEGRAM_USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
@@ -223,16 +224,16 @@ class Advertisement(models.Model):
 
 
 def validate_ad_image(image):
-    max_size = getattr(settings, "MAX_UPLOAD_SIZE", 5 * 1024 * 1024)
-    if image.size > max_size:
-        raise ValidationError("Rasm hajmi 5MB dan oshmasin.")
-    content_type = getattr(image, "content_type", "")
-    allowed = getattr(settings, "ALLOWED_IMAGE_CONTENT_TYPES", set())
-    if content_type and content_type not in allowed:
-        raise ValidationError("Faqat JPG, PNG yoki WEBP rasm yuklang.")
+    validate_image(image)
+
+
+class AdvertisementImageManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().defer("image_data")
 
 
 class AdvertisementImage(models.Model):
+    objects = AdvertisementImageManager()
     advertisement = models.ForeignKey(
         Advertisement,
         on_delete=models.CASCADE,
@@ -254,14 +255,17 @@ class AdvertisementImage(models.Model):
 
     @property
     def display_url(self):
-        if self.pk and self.image_data:
+        if self.pk:
             return reverse("advertisements:image_file", kwargs={"pk": self.pk})
         if self.image:
             return self.image.url
         return ""
 
     def save(self, *args, **kwargs):
-        self.cache_image_data()
+        if self.image and not self.image._committed:
+            self.image = sanitize_image(self.image)
+            self.image_data = None
+            self.cache_image_data()
         super().save(*args, **kwargs)
 
     def cache_image_data(self):

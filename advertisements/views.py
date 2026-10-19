@@ -1,5 +1,4 @@
 from datetime import timedelta
-from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
@@ -7,7 +6,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import F, Q
-from django.http import Http404, HttpResponse
+from django.db import transaction
+from django.http import FileResponse, Http404, HttpResponse
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
+from django_ratelimit.decorators import ratelimit
+from ipaddress import ip_address
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -57,10 +61,10 @@ ADVERTISEMENT_FORM_STEP_FIELDS = {
 
 
 def client_ip(request):
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+    try:
+        return str(ip_address(request.META.get("REMOTE_ADDR", "")))
+    except ValueError:
+        return None
 
 
 def telegram_profile_url(value, start=None):
@@ -81,13 +85,7 @@ def ad_submission_telegram_link(request, ad):
     public_url = (getattr(settings, "PUBLIC_TELEGRAM_URL", "") or "").strip()
     if public_url:
         return public_url
-    query = urlencode(
-        {
-            "url": request.build_absolute_uri(ad.get_absolute_url()),
-            "text": f"Yangi anketa moderatsiyaga yuborildi: {ad.title}",
-        }
-    )
-    return f"https://telegram.me/share/url?{query}"
+    return ""
 
 
 class UserStateMixin:
@@ -241,6 +239,7 @@ class OwnerRequiredMixin(UserPassesTestMixin):
         return obj.owner == self.request.user or self.request.user.is_staff
 
 
+@method_decorator(ratelimit(key="user", rate="10/h", method="POST", block=True), name="dispatch")
 class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, CreateView):
     model = Advertisement
     form_class = AdvertisementForm
@@ -255,6 +254,7 @@ class AdvertisementCreateView(LoginRequiredMixin, AdvertisementFormStepMixin, Cr
             "telegram": profile.telegram,
         }
 
+    @transaction.atomic
     def form_valid(self, form):
         images = self.request.FILES.getlist("images")
         if not images:
@@ -308,6 +308,8 @@ class AdvertisementSubmittedView(LoginRequiredMixin, TemplateView):
     template_name = "advertisements/submitted.html"
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         self.ad = get_object_or_404(
             Advertisement,
             pk=kwargs["pk"],
@@ -333,6 +335,7 @@ class AdvertisementSubmittedView(LoginRequiredMixin, TemplateView):
         return context
 
 
+@method_decorator(ratelimit(key="user", rate="30/h", method="POST", block=True), name="dispatch")
 class AdvertisementUpdateView(LoginRequiredMixin, OwnerRequiredMixin, AdvertisementFormStepMixin, UpdateView):
     model = Advertisement
     form_class = AdvertisementForm
@@ -342,6 +345,7 @@ class AdvertisementUpdateView(LoginRequiredMixin, OwnerRequiredMixin, Advertisem
     def get_queryset(self):
         return Advertisement.objects.prefetch_related("images")
 
+    @transaction.atomic
     def form_valid(self, form):
         images = self.request.FILES.getlist("images")
         existing_count = self.object.images.count()
@@ -418,6 +422,7 @@ class FavoriteAdvertisementsView(LoginRequiredMixin, ListView):
 
 
 @require_POST
+@ratelimit(key="ip", rate="5/m", method="POST", block=True)
 def report_ad(request, pk):
     ad = get_object_or_404(Advertisement.objects.public(), pk=pk)
     form = ReportForm(request.POST)
@@ -432,19 +437,32 @@ def report_ad(request, pk):
     return redirect(ad.get_absolute_url())
 
 
+@never_cache
 def serve_ad_image(request, pk):
-    image = get_object_or_404(AdvertisementImage, pk=pk)
+    image = get_object_or_404(
+        AdvertisementImage.objects.select_related("advertisement__owner__profile"), pk=pk
+    )
+    ad = image.advertisement
+    profile = getattr(ad.owner, "profile", None)
+    if not (
+        request.user.is_staff or (request.user.is_authenticated and ad.owner_id == request.user.pk)
+        or (ad.status == Advertisement.Status.APPROVED and profile and profile.can_publish_ads)
+    ):
+        raise Http404
     if not image.image_data:
         if image.image:
-            return redirect(image.image.url)
+            try:
+                response = FileResponse(image.image.open("rb"), content_type="image/jpeg")
+            except FileNotFoundError:
+                raise Http404
+            response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+            return response
         raise Http404
     response = HttpResponse(
         bytes(image.image_data),
         content_type=image.image_content_type or "application/octet-stream",
     )
-    response["Cache-Control"] = "public, max-age=86400"
-    if image.image_filename:
-        response["Content-Disposition"] = f'inline; filename="{image.image_filename}"'
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
     return response
 
 

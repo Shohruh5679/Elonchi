@@ -1,4 +1,5 @@
 from django import forms
+from django.core.exceptions import PermissionDenied
 from django.contrib import admin, messages
 from django.db.models import Q
 from django.shortcuts import redirect, render
@@ -100,6 +101,8 @@ class ProfileAdmin(admin.ModelAdmin):
         return Profile.objects.select_related("user").filter(lookup).first()
 
     def grant_ad_access_view(self, request):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
         form = PublishPermissionGrantForm(request.POST or None)
         profile = None
         if request.method == "POST" and form.is_valid():

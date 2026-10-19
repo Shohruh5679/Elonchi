@@ -1,7 +1,7 @@
 import uuid
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 from advertisements.models import Advertisement
@@ -102,7 +102,12 @@ class PremiumOrder(models.Model):
             self.order_code = make_order_code()
         super().save(*args, **kwargs)
 
+    @transaction.atomic
     def mark_review(self, telegram_user_id=None, telegram_username=""):
+        locked = PremiumOrder.objects.select_for_update().get(pk=self.pk)
+        self.__dict__.update(locked.__dict__)
+        if self.status in {self.Status.PAID, self.Status.CANCELLED, self.Status.REVIEW}:
+            return
         payload = self.provider_payload or {}
         if telegram_user_id:
             payload["telegram_user_id"] = telegram_user_id
@@ -119,12 +124,21 @@ class PremiumOrder(models.Model):
             ]
         )
 
+    @transaction.atomic
     def activate(self):
+        locked = PremiumOrder.objects.select_for_update().get(pk=self.pk)
+        if locked.activated_at or locked.status in {self.Status.PAID, self.Status.CANCELLED}:
+            self.refresh_from_db()
+            return
+        # All orders for one advertisement serialize on the advertisement row.
+        ad = Advertisement.objects.select_for_update().get(pk=locked.advertisement_id)
+        self.__dict__.update(locked.__dict__)
         now = timezone.now()
         self.status = self.Status.PAID
         self.provider = "admin"
         self.activated_at = now
-        self.expires_at = now + timezone.timedelta(days=self.package.days)
+        starts_at = max(now, ad.premium_until) if ad.premium_active else now
+        self.expires_at = starts_at + timezone.timedelta(days=self.package.days)
         if not self.amount_paid:
             self.amount_paid = self.package.price
         if not self.payment_confirmed_at:

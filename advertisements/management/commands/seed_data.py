@@ -1,8 +1,9 @@
 from random import choice, randint, sample
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from faker import Faker
 from PIL import Image, ImageDraw
@@ -41,6 +42,8 @@ class Command(BaseCommand):
     help = "Create admin, users, categories, advertisements, likes and favorites."
 
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError("seed_data faqat DEBUG=True demo muhitida ishlaydi.")
         admin, created = User.objects.get_or_create(
             username="admin",
             defaults={
@@ -51,7 +54,7 @@ class Command(BaseCommand):
                 "is_superuser": True,
             },
         )
-        if created or not admin.check_password("admin123321"):
+        if created:
             admin.set_password("admin123321")
             admin.save()
         if created:

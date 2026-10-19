@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 
 from .models import Advertisement, AdvertisementImage, Report, validate_ad_image
 
@@ -33,6 +34,7 @@ class AdvertisementForm(forms.ModelForm):
         ]
         widgets = {
             "birth_date": forms.DateInput(attrs={"type": "date"}),
+            "phone": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "+998901234567"}),
             "description": forms.Textarea(attrs={"rows": 5}),
             "short_description": forms.Textarea(attrs={"rows": 3}),
         }
@@ -53,14 +55,24 @@ class AdvertisementForm(forms.ModelForm):
             "short_description": "Qisqa tavsif",
             "description": "To'liq tavsif",
             "category": "Kategoriya",
-            "hourly_price": "xotka narx",
-            "daily_price": "1 soat narx",
-            "night_price": "Ночь narx",
+            "hourly_price": "Xizmat narxi (so'm)",
+            "daily_price": "1 soat narxi (so'm)",
+            "night_price": "Tun narxi (so'm)",
             "negotiable": "Narx kelishiladi",
         }
 
     def clean(self):
         cleaned = super().clean()
+        born = cleaned.get("birth_date")
+        if born:
+            today = timezone.localdate()
+            age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+            if not 18 <= age <= 100:
+                self.add_error("birth_date", "Yosh 18 va 100 oralig'ida bo'lishi kerak.")
+            elif cleaned.get("age") and cleaned["age"] != age:
+                self.add_error("age", "Yosh tug'ilgan sanaga mos kelmaydi.")
+            else:
+                cleaned["age"] = age
         if not cleaned.get("age") and not cleaned.get("birth_date"):
             self.add_error("age", "Yosh yoki tug'ilgan sanani kiriting.")
         if not (
@@ -74,9 +86,11 @@ class AdvertisementForm(forms.ModelForm):
 
 
 class ReportForm(forms.ModelForm):
+    comment = forms.CharField(label="Izoh", required=False, max_length=2000, widget=forms.Textarea(attrs={"rows": 4}))
     class Meta:
         model = Report
         fields = ["reason", "comment"]
+        labels = {"reason": "Shikoyat sababi"}
         widgets = {
             "comment": forms.Textarea(attrs={"rows": 4, "placeholder": "Izoh"}),
         }

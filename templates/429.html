@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Biroz kuting | UZQIZLAR{% endblock %}
+{% block content %}
+<section class="empty-state">
+    <span class="empty-symbol">{% include "components/icon.html" with name="shield" %}</span>
+    <span class="eyebrow">VAQTINCHA CHEKLOV</span>
+    <h1>Biroz kutib turing.</h1>
+    <p>Qisqa vaqt ichida ko'p urinish bo'ldi. Birozdan keyin yana urinib ko'ring.</p>
+    <a class="btn primary" href="{% url 'advertisements:home' %}">Bosh sahifaga qaytish</a>
+</section>
+{% endblock %}

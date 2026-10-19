@@ -1,7 +1,7 @@
 from pathlib import Path
 import os
 import sys
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -11,16 +11,17 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(
     BASE_DIR / ".env",
-    override=os.getenv("DOTENV_OVERRIDE", "True").lower() in {"1", "true", "yes", "on"},
+    override=False,
 )
 
 RUNNING_TESTS = "test" in sys.argv
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
-DEBUG = os.getenv("DEBUG", "True").lower() in {"1", "true", "yes", "on"}
-if RUNNING_TESTS:
-    DEBUG = True
-if not DEBUG and SECRET_KEY == "dev-only-change-me":
-    raise ImproperlyConfigured("Production uchun SECRET_KEY env qiymatini yozing.")
+DEBUG = os.getenv("DEBUG", "False").lower() in {"1", "true", "yes", "on"}
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me" if DEBUG or RUNNING_TESTS else "")
+if not DEBUG and not RUNNING_TESTS and (
+    len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5
+    or SECRET_KEY.startswith("django-insecure-")
+):
+    raise ImproperlyConfigured("Production uchun kamida 50 belgili tasodifiy SECRET_KEY yozing.")
 
 RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
 ALLOWED_HOSTS = [
@@ -32,6 +33,8 @@ if RAILWAY_PUBLIC_DOMAIN and RAILWAY_PUBLIC_DOMAIN not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
 if RUNNING_TESTS and "testserver" not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append("testserver")
+if not DEBUG and not RUNNING_TESTS and (not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS):
+    raise ImproperlyConfigured("ALLOWED_HOSTS aniq domenlardan iborat bo'lishi kerak.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -61,6 +64,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "dark_marketplace.urls"
@@ -88,16 +92,18 @@ def railway_database_url():
     required = ["PGUSER", "PGPASSWORD", "PGHOST", "PGPORT", "PGDATABASE"]
     if not all(os.getenv(key) for key in required):
         return ""
-    user = quote(os.getenv("PGUSER", ""))
-    password = quote(os.getenv("PGPASSWORD", ""))
+    user = quote(os.getenv("PGUSER", ""), safe="")
+    password = quote(os.getenv("PGPASSWORD", ""), safe="")
     host = os.getenv("PGHOST")
     port = os.getenv("PGPORT")
-    database = quote(os.getenv("PGDATABASE", ""))
+    database = quote(os.getenv("PGDATABASE", ""), safe="")
     return f"postgres://{user}:{password}@{host}:{port}/{database}"
 
 
 DATABASE_URL_ENV = os.getenv("DATABASE_URL")
 USE_SQLITE = os.getenv("USE_SQLITE", "False").lower() in {"1", "true", "yes", "on"}
+if USE_SQLITE and not DEBUG and not RUNNING_TESTS:
+    raise ImproperlyConfigured("Productionda PostgreSQL ishlating (USE_SQLITE=False).")
 USE_SQLITE_FOR_TESTS = (
     RUNNING_TESTS
     and os.getenv("USE_SQLITE_FOR_TESTS", "True").lower() in {"1", "true", "yes", "on"}
@@ -117,18 +123,31 @@ if USE_SQLITE or USE_SQLITE_FOR_TESTS:
         }
     }
 else:
-    DATABASE_URL = (
-        DATABASE_URL_ENV
-        or railway_database_url()
-        or "postgres://postgres:postgres@127.0.0.1:5432/dark_marketplace"
-    )
+    DATABASE_URL = DATABASE_URL_ENV or railway_database_url()
+    if not DATABASE_URL:
+        raise ImproperlyConfigured("DATABASE_URL yoki PostgreSQL PG* qiymatlarini sozlang.")
     DATABASES = {
         "default": dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=600,
+            conn_health_checks=True,
             ssl_require=os.getenv("DB_SSL_REQUIRE", "False").lower() == "true",
         )
     }
+
+REDIS_URL = os.getenv("REDIS_URL", "")
+if REDIS_URL:
+    CACHES = {"default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "OPTIONS": {"socket_connect_timeout": 3, "socket_timeout": 3},
+    }}
+elif DEBUG or RUNNING_TESTS:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+else:
+    raise ImproperlyConfigured("Production rate limit uchun REDIS_URL sozlang.")
+# LocMem is only allowed for local development and isolated tests.
+SILENCED_SYSTEM_CHECKS = ["django_ratelimit.W001"] if not REDIS_URL else []
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -152,7 +171,7 @@ STORAGES = {
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
-            if DEBUG
+            if DEBUG or RUNNING_TESTS
             else "whitenoise.storage.CompressedManifestStaticFilesStorage"
         ),
     },
@@ -206,32 +225,64 @@ if not DEBUG:
 
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False
-SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+if os.getenv("TRUST_PROXY_HEADERS", "False").lower() == "true":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-if not DEBUG:
+if not DEBUG and not RUNNING_TESTS:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "True").lower() == "true"
+    SECURE_REDIRECT_EXEMPT = [r"^health/$", r"^ready/$"]
     SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000"))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
 
 MAX_UPLOAD_SIZE = 5 * 1024 * 1024
+MAX_IMAGE_PIXELS = 20_000_000
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+DATA_UPLOAD_MAX_NUMBER_FILES = 10
+FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 ALLOWED_IMAGE_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000")
+if not DEBUG and not RUNNING_TESTS:
+    parsed_site_url = urlparse(SITE_URL)
+    if parsed_site_url.scheme != "https" or not parsed_site_url.hostname:
+        raise ImproperlyConfigured("Production SITE_URL HTTPS domen bo'lishi kerak.")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+BOT_API_SECRET = os.getenv("BOT_API_SECRET", "")
+TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "")
+if BOT_API_SECRET and (len(BOT_API_SECRET) < 32 or BOT_API_SECRET == SECRET_KEY):
+    raise ImproperlyConfigured("BOT_API_SECRET alohida, kamida 32 belgili kalit bo'lishi kerak.")
+
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() == "true"
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "webmaster@localhost")
+EMAIL_TIMEOUT = 10
+PASSWORD_RESET_TIMEOUT = 3600
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {"django.server": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}
 PAYMENT_TELEGRAM_USERNAME = os.getenv("PAYMENT_TELEGRAM_USERNAME", "")
 PUBLIC_TELEGRAM_URL = os.getenv(
     "PUBLIC_TELEGRAM_URL",
-    "https://telegram.me/+9tgUdiumXzA4MTZi",
+    "",
 ).strip()
 DEFAULT_ADMIN_TELEGRAM_USERNAME = os.getenv(
     "DEFAULT_ADMIN_TELEGRAM_USERNAME",
-    "vip_adminpop",
+    "",
 ).strip()
 AD_SUBMISSION_TELEGRAM_USERNAME = os.getenv("AD_SUBMISSION_TELEGRAM_USERNAME", "").strip()
 ADMIN_TELEGRAM_USERNAME = (

@@ -1,7 +1,11 @@
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
+from django.db import connection
+from django.core.cache import cache
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.html import escape
@@ -85,3 +89,24 @@ def not_found_view(request, exception=None):
 
 def server_error_view(request):
     return render(request, "500.html", status=500)
+
+
+@require_safe
+@never_cache
+def health(request):
+    return JsonResponse({"status": "ok"})
+
+
+@require_safe
+@never_cache
+def ready(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        cache.set("readiness", "ok", 10)
+        if cache.get("readiness") != "ok":
+            raise RuntimeError("Cache unavailable")
+    except Exception:
+        return JsonResponse({"status": "unavailable"}, status=503)
+    return JsonResponse({"status": "ok"})

@@ -11,7 +11,7 @@
         {% else %}
             <img class="avatar" src="{% static 'img/placeholder.svg' %}" alt="{{ user.username }}" loading="lazy" decoding="async">
         {% endif %}
-        <h1>{{ user.first_name }} {{ user.last_name }}</h1>
+        <h1>{% if user.first_name %}{{ user.first_name }} {{ user.last_name }}{% else %}{{ user.username }}{% endif %}</h1>
         <p class="muted">@{{ user.username }}</p>
         <div class="facts vertical">
             <span>ID: {{ profile.public_id }}</span>

@@ -23,7 +23,7 @@ def toggle_like(request, pk):
     auth_response = auth_required_json(request)
     if auth_response:
         return auth_response
-    ad = get_object_or_404(Advertisement.objects.public(), pk=pk)
+    ad = get_object_or_404(Advertisement.objects.public().select_for_update(), pk=pk)
     like, created = Like.objects.get_or_create(user=request.user, advertisement=ad)
     active = created
     if not created:
@@ -40,7 +40,7 @@ def toggle_favorite(request, pk):
     auth_response = auth_required_json(request)
     if auth_response:
         return auth_response
-    ad = get_object_or_404(Advertisement.objects.public(), pk=pk)
+    ad = get_object_or_404(Advertisement.objects.public().select_for_update(), pk=pk)
     favorite, created = Favorite.objects.get_or_create(user=request.user, advertisement=ad)
     active = created
     if not created:

@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from .validators import validate_uz_phone
+from core.images import sanitize_image
 
 
 class Profile(models.Model):
@@ -22,10 +23,13 @@ class Profile(models.Model):
     phone = models.CharField(
         max_length=13,
         unique=True,
+        blank=True,
+        null=True,
         validators=[validate_uz_phone],
     )
     telegram = models.CharField(max_length=64, blank=True)
     telegram_verified = models.BooleanField(default=False)
+    telegram_user_id = models.BigIntegerField(unique=True, blank=True, null=True, editable=False)
     can_publish_ads = models.BooleanField(
         default=False,
         db_index=True,
@@ -49,6 +53,8 @@ class Profile(models.Model):
         return self.user.get_username()
 
     def save(self, *args, **kwargs):
+        if self.avatar and not self.avatar._committed:
+            self.avatar = sanitize_image(self.avatar)
         if not self.public_id and self.user_id:
             self.public_id = self.build_public_id(self.user_id)
         super().save(*args, **kwargs)

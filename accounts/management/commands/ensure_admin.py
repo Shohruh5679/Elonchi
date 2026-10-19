@@ -1,15 +1,19 @@
 import os
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 
 class Command(BaseCommand):
-    help = "Create or update a superuser from DJANGO_SUPERUSER_* environment variables."
+    help = "Create a new superuser from DJANGO_SUPERUSER_*; never modify existing users."
 
+    @transaction.atomic
     def handle(self, *args, **options):
         username = os.getenv("DJANGO_SUPERUSER_USERNAME", "").strip()
-        password = os.getenv("DJANGO_SUPERUSER_PASSWORD", "").strip()
+        password = os.getenv("DJANGO_SUPERUSER_PASSWORD", "")
         email = os.getenv("DJANGO_SUPERUSER_EMAIL", "").strip()
 
         if not username or not password:
@@ -17,24 +21,23 @@ class Command(BaseCommand):
             return
 
         User = get_user_model()
-        user, created = User.objects.get_or_create(
+        if User.objects.filter(username__iexact=username).exists():
+            self.stdout.write("Mavjud foydalanuvchi o'zgartirilmadi.")
+            return
+        candidate = User(username=username, email=email)
+        try:
+            validate_password(password, candidate)
+        except ValidationError as exc:
+            raise CommandError("; ".join(exc.messages)) from exc
+        user = User.objects.create_superuser(
             username=username,
-            defaults={
-                "email": email,
-                "is_staff": True,
-                "is_superuser": True,
-            },
+            email=email,
+            password=password,
         )
-        user.email = email or user.email
-        user.is_staff = True
-        user.is_superuser = True
-        user.set_password(password)
-        user.save()
 
         profile = getattr(user, "profile", None)
         if profile:
             profile.can_publish_ads = True
             profile.save(update_fields=["can_publish_ads", "updated_at"])
 
-        action = "yaratildi" if created else "yangilandi"
-        self.stdout.write(self.style.SUCCESS(f"Superuser {username} {action}."))
+        self.stdout.write(self.style.SUCCESS(f"Superuser {username} yaratildi."))

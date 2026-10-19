@@ -11,4 +11,4 @@ User = get_user_model()
 @receiver(post_save, sender=User)
 def create_profile(sender, instance, created, **kwargs):
     if created and not hasattr(instance, "profile"):
-        Profile.objects.create(user=instance, phone=f"+998{instance.pk % 1000000000:09d}")
+        Profile.objects.create(user=instance)

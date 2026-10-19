@@ -1,7 +1,8 @@
 from django.contrib import messages
+from django.db import IntegrityError
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
@@ -15,6 +16,7 @@ from .forms import IdentifierAuthenticationForm, ProfileUpdateForm, UserRegistra
 from .models import Profile
 
 
+@method_decorator(ratelimit(key="ip", rate="5/m", method="POST", block=True), name="dispatch")
 class RegisterView(SuccessMessageMixin, FormView):
     template_name = "accounts/register.html"
     form_class = UserRegistrationForm
@@ -27,7 +29,11 @@ class RegisterView(SuccessMessageMixin, FormView):
         return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
-        user = form.save()
+        try:
+            user = form.save()
+        except IntegrityError:
+            form.add_error(None, "Username yoki telefon raqam band. Ma'lumotlarni tekshiring.")
+            return self.form_invalid(form)
         login(self.request, user)
         return super().form_valid(form)
 
@@ -97,6 +103,13 @@ class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     def get_object(self, queryset=None):
         return self.request.user.profile
 
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except IntegrityError:
+            form.add_error(None, "Telefon raqam band. Ma'lumotlarni tekshiring.")
+            return self.form_invalid(form)
+
 
 class ProfileDeleteView(LoginRequiredMixin, DeleteView):
     model = Profile
@@ -112,3 +125,8 @@ class ProfileDeleteView(LoginRequiredMixin, DeleteView):
         user.delete()
         messages.success(self.request, "Profil o'chirildi.")
         return response
+
+
+@method_decorator(ratelimit(key="ip", rate="5/m", method="POST", block=True), name="dispatch")
+class CustomPasswordResetView(PasswordResetView):
+    pass

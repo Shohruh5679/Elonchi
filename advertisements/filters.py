@@ -1,5 +1,6 @@
 import django_filters
 from django.db.models import Q
+from django.utils import timezone
 
 from .models import Advertisement
 
@@ -16,7 +17,7 @@ class AdvertisementFilter(django_filters.FilterSet):
     max_height = django_filters.NumberFilter(field_name="height", lookup_expr="lte")
     min_weight = django_filters.NumberFilter(field_name="weight", lookup_expr="gte")
     max_weight = django_filters.NumberFilter(field_name="weight", lookup_expr="lte")
-    premium = django_filters.BooleanFilter(field_name="is_premium")
+    premium = django_filters.BooleanFilter(method="filter_premium")
     verified = django_filters.BooleanFilter(method="filter_verified")
     ordering = django_filters.OrderingFilter(
         fields=(
@@ -31,6 +32,16 @@ class AdvertisementFilter(django_filters.FilterSet):
             "likes_count": "Eng ko'p like",
             "hourly_price": "Narx",
         },
+        choices=(
+            ("-newest", "Avval yangilari"),
+            ("newest", "Avval eskilari"),
+            ("-views", "Ko'p ko'rilgan"),
+            ("views", "Kam ko'rilgan"),
+            ("-likes", "Ko'p yoqtirilgan"),
+            ("likes", "Kam yoqtirilgan"),
+            ("price", "Narx: arzonidan"),
+            ("-price", "Narx: qimmatidan"),
+        ),
     )
 
     class Meta:
@@ -51,6 +62,8 @@ class AdvertisementFilter(django_filters.FilterSet):
         return queryset.filter(Q(hourly_price__lte=value) | Q(daily_price__lte=value))
 
     def filter_verified(self, queryset, name, value):
-        if value:
-            return queryset.filter(owner__profile__telegram_verified=True)
-        return queryset
+        return queryset.filter(owner__profile__telegram_verified=value)
+
+    def filter_premium(self, queryset, name, value):
+        active = Q(is_premium=True, premium_until__gt=timezone.now())
+        return queryset.filter(active) if value else queryset.exclude(active)

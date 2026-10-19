@@ -1,7 +1,9 @@
-import json
 
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction
+from core.bot_api import read_bot_payload
+from advertisements.models import normalize_telegram_username
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
@@ -15,31 +17,27 @@ from .models import PremiumOrder, PremiumPackage
 
 
 def telegram_profile_url(value):
-    value = (value or "").strip()
-    if not value:
-        return ""
-    if value.startswith(("https://", "http://")):
-        return value.split("?", 1)[0].rstrip("/")
-    return f"https://t.me/{value.lstrip('@')}"
+    username = normalize_telegram_username(value)
+    return f"https://t.me/{username}" if username else ""
 
 
-class PremiumPackageListView(LoginRequiredMixin, ListView):
-    model = PremiumPackage
-    template_name = "payments/packages.html"
-    context_object_name = "packages"
+def can_manage_payments(user):
+    return user.is_staff and user.has_perms(("payments.add_premiumorder", "payments.change_premiumorder"))
 
-    def get_queryset(self):
-        return PremiumPackage.objects.filter(is_active=True)
 
+class PremiumPageContextMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["is_payment_admin"] = self.request.user.is_staff
+        if "packages" not in context:
+            context["packages"] = PremiumPackage.objects.filter(is_active=True)
+        context["is_payment_admin"] = can_manage_payments(self.request.user)
         context["admin_telegram_username"] = getattr(settings, "ADMIN_TELEGRAM_USERNAME", "")
         context["admin_telegram_link"] = telegram_profile_url(
             getattr(settings, "ADMIN_TELEGRAM_USERNAME", "")
         )
-        if self.request.user.is_staff:
-            context["form"] = PremiumActivateForm(user=self.request.user)
+        if can_manage_payments(self.request.user):
+            if "form" not in context:
+                context["form"] = PremiumActivateForm(user=self.request.user)
             orders_qs = PremiumOrder.objects.all()
         else:
             orders_qs = PremiumOrder.objects.filter(user=self.request.user)
@@ -51,19 +49,29 @@ class PremiumPackageListView(LoginRequiredMixin, ListView):
         return context
 
 
-class PremiumActivateView(LoginRequiredMixin, UserPassesTestMixin, FormView):
+class PremiumPackageListView(LoginRequiredMixin, PremiumPageContextMixin, ListView):
+    model = PremiumPackage
+    template_name = "payments/packages.html"
+    context_object_name = "packages"
+
+    def get_queryset(self):
+        return PremiumPackage.objects.filter(is_active=True)
+
+
+class PremiumActivateView(LoginRequiredMixin, UserPassesTestMixin, PremiumPageContextMixin, FormView):
     form_class = PremiumActivateForm
     template_name = "payments/packages.html"
     success_url = reverse_lazy("payments:packages")
 
     def test_func(self):
-        return self.request.user.is_staff
+        return can_manage_payments(self.request.user)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
         return kwargs
 
+    @transaction.atomic
     def form_valid(self, form):
         advertisement = form.cleaned_data["advertisement"]
         order = PremiumOrder.objects.create(
@@ -98,7 +106,7 @@ class PremiumOrderDetailView(LoginRequiredMixin, DetailView):
     slug_url_kwarg = "order_code"
 
     def get_queryset(self):
-        if self.request.user.is_staff:
+        if can_manage_payments(self.request.user):
             return PremiumOrder.objects.all().select_related("advertisement", "package")
         return PremiumOrder.objects.filter(user=self.request.user).select_related(
             "advertisement",
@@ -122,16 +130,15 @@ class PremiumOrderDetailView(LoginRequiredMixin, DetailView):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def telegram_payment_confirm(request):
-    secret = request.headers.get("X-Site-Secret", "")
-    if secret != settings.SECRET_KEY:
-        return JsonResponse({"ok": False, "error": "unauthorized"}, status=403)
-    try:
-        payload = json.loads(request.body.decode("utf-8"))
-    except json.JSONDecodeError:
-        return JsonResponse({"ok": False, "error": "invalid_json"}, status=400)
-
-    order = get_object_or_404(PremiumOrder, order_code=payload.get("order_code"))
+    payload, error = read_bot_payload(request)
+    if error is not None:
+        return error
+    order_code = payload.get("order_code")
+    if not isinstance(order_code, str) or not 1 <= len(order_code) <= 24:
+        return JsonResponse({"ok": False, "error": "invalid_order_code"}, status=400)
+    order = get_object_or_404(PremiumOrder.objects.select_for_update(), order_code=order_code)
     if order.status in {PremiumOrder.Status.PAID, PremiumOrder.Status.CANCELLED}:
         return JsonResponse({"ok": False, "error": "order_closed"}, status=400)
     order.mark_review(

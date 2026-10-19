@@ -3,6 +3,9 @@ from django.contrib import admin
 from django.http import Http404
 from django.urls import include, path, re_path
 from django.views.static import serve
+from django_ratelimit.decorators import ratelimit
+
+admin.site.login = ratelimit(key="ip", rate="5/m", method="POST", block=True)(admin.site.login)
 
 handler403 = "core.views.permission_denied_view"
 handler404 = "core.views.not_found_view"
@@ -20,9 +23,19 @@ urlpatterns = [
 
 
 def serve_media(request, path):
+    if path.startswith("advertisement_images/"):
+        from advertisements.models import AdvertisementImage
+        from advertisements.views import serve_ad_image
+        from django.shortcuts import get_object_or_404
+        image = get_object_or_404(AdvertisementImage, image=path)
+        return serve_ad_image(request, image.pk)
     if not getattr(settings, "SERVE_MEDIA_FILES", settings.DEBUG):
         raise Http404
-    return serve(request, path, document_root=settings.MEDIA_ROOT)
+    if not path.startswith("avatars/"):
+        raise Http404
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    response["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return response
 
 
 if not settings.MEDIA_URL.startswith(("http://", "https://")):

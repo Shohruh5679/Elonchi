@@ -3,7 +3,8 @@
 <html lang="uz">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101513">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}UZQIZLAR{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}UZQIZLAR - O'zbekiston bo'yicha tanishuv va xizmat anketalari.{% endblock %}">
@@ -28,94 +29,70 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
 </head>
-<body class="{% block body_class %}classic-market{% endblock %}">
-    <div class="page-loader" id="pageLoader"><span></span></div>
-    <div class="auth-toolbar">
-        <nav class="auth-nav" aria-label="Akkaunt">
-            {% if user.is_authenticated %}
-                <a href="{% url 'accounts:profile' %}">Profil</a>
-                <a href="{% url 'advertisements:create' %}">Anketa qo'shish</a>
-                <form action="{% url 'accounts:logout' %}" method="post" class="inline-form">
-                    {% csrf_token %}
-                    <button type="submit" class="nav-button">Chiqish</button>
-                </form>
-            {% else %}
-                <a href="{% url 'accounts:register' %}">Registratsiya</a>
-                <a href="{% url 'accounts:login' %}">Kirish</a>
-                <a href="{% url 'accounts:login' %}?next={% url 'advertisements:create' %}">Anketa qo'shish</a>
-            {% endif %}
-        </nav>
-    </div>
+<body class="{% block body_class %}market-app{% endblock %}">
+    <a class="skip-link" href="#main-content">Asosiy mazmunga o'tish</a>
     <header class="site-header">
-        <a class="brand classic-brand" href="{% url 'advertisements:home' %}">
-            <span class="brand-mark">UZQIZLAR</span>
-            <span>UZQIZLAR</span>
-        </a>
-        <nav class="top-nav" aria-label="Asosiy">
-            <a href="{% url 'advertisements:home' %}">Bosh sahifa</a>
-            <a href="{% url 'advertisements:search' %}">Qidiruv</a>
-            {% if user.is_authenticated %}
-                <a href="{% url 'advertisements:favorites' %}">Favoritlar</a>
-                <a href="{% url 'advertisements:create' %}">Yangi anketa</a>
-                <a href="{% url 'accounts:profile' %}">Profil</a>
-                <form action="{% url 'accounts:logout' %}" method="post" class="inline-form">
-                    {% csrf_token %}
-                    <button type="submit" class="nav-button">Chiqish</button>
-                </form>
-            {% else %}
-                <a href="{% url 'accounts:login' %}">Login</a>
-                <a href="{% url 'accounts:register' %}" class="accent-link">Ro'yxatdan o'tish</a>
-            {% endif %}
-        </nav>
-        <div class="header-icons">
-            <a href="{% url 'advertisements:search' %}" class="header-icon" aria-label="Qidiruv">Q</a>
-            <button class="header-icon" type="button" data-open-modal="#menuModal" aria-label="Menyu">M</button>
+        <div class="header-inner">
+            <a class="brand" href="{% url 'advertisements:home' %}" aria-label="UZQIZLAR bosh sahifa">
+                <span class="brand-symbol">{% include "components/icon.html" with name="spark" %}</span>
+                <span>UZQIZLAR<span class="brand-dot">.</span></span>
+            </a>
+            <nav class="top-nav" aria-label="Asosiy navigatsiya">
+                <a href="{% url 'advertisements:home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Kashf etish</a>
+                <a href="{% url 'advertisements:search' %}" {% if request.resolver_match.url_name == 'search' %}aria-current="page"{% endif %}>Qidiruv</a>
+                <a href="{% url 'payments:packages' %}" {% if request.resolver_match.app_name == 'payments' %}aria-current="page"{% endif %}>Premium {% include "components/icon.html" with name="spark" %}</a>
+            </nav>
+            <div class="header-actions">
+                {% if user.is_authenticated %}<a class="header-account" href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user" %}<span>Profilim</span></a>
+                {% else %}<a class="header-account" href="{% url 'accounts:login' %}">Kirish</a>{% endif %}
+                <a class="btn primary header-create" href="{% url 'advertisements:create' %}">{% include "components/icon.html" with name="plus" %} Anketa yaratish</a>
+                <button class="header-icon" type="button" data-open-modal="#menuModal" aria-label="Menyuni ochish" aria-controls="menuModal" aria-expanded="false">{% include "components/icon.html" with name="menu" %}</button>
+            </div>
         </div>
     </header>
 
-    <main class="{% block main_class %}main-shell{% endblock %}">
+    <main id="main-content" class="{% block main_class %}main-shell{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 
-    <nav class="bottom-nav" aria-label="Mobil">
-        <a href="{% url 'advertisements:home' %}" title="Bosh sahifa">⌂</a>
-        <a href="{% url 'advertisements:search' %}" title="Qidiruv">⌕</a>
-        {% if user.is_authenticated %}
-            <a href="{% url 'advertisements:favorites' %}" title="Favoritlar">♡</a>
-            <a href="{% url 'advertisements:create' %}" title="Yangi anketa">＋</a>
-            <a href="{% url 'accounts:profile' %}" title="Profil">◉</a>
-        {% else %}
-            <a href="{% url 'accounts:login' %}" title="Login">↪</a>
-            <a href="{% url 'accounts:register' %}" title="Ro'yxatdan o'tish">＋</a>
-        {% endif %}
+    <footer class="site-footer">
+        <div><a class="footer-brand" href="{% url 'advertisements:home' %}">UZQIZLAR<span class="brand-dot">.</span></a><p>Yangi tanishuvlar shu yerdan boshlanadi.</p></div>
+        <nav aria-label="Foydali havolalar"><a href="{% url 'core:terms' %}">Foydalanish shartlari</a><a href="{% url 'core:privacy' %}">Maxfiylik</a><span>18+</span></nav>
+    </footer>
+
+    <nav class="bottom-nav" aria-label="Mobil navigatsiya">
+        <a href="{% url 'advertisements:home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>{% include "components/icon.html" with name="home" %}<span>Asosiy</span></a>
+        <a href="{% url 'advertisements:search' %}" {% if request.resolver_match.url_name == 'search' %}aria-current="page"{% endif %}>{% include "components/icon.html" with name="search" %}<span>Qidiruv</span></a>
+        <a class="nav-create" href="{% url 'advertisements:create' %}" {% if request.resolver_match.url_name == 'create' %}aria-current="page"{% endif %}><span class="nav-create-icon">{% include "components/icon.html" with name="plus" %}</span><span>Yaratish</span></a>
+        <a href="{% url 'advertisements:favorites' %}" {% if request.resolver_match.url_name == 'favorites' %}aria-current="page"{% endif %}>{% include "components/icon.html" with name="bookmark" %}<span>Saqlangan</span></a>
+        <a href="{% url 'accounts:profile' %}" {% if request.resolver_match.app_name == 'accounts' %}aria-current="page"{% endif %}>{% include "components/icon.html" with name="user" %}<span>Profil</span></a>
     </nav>
 
-    <div class="toast-stack" id="toastStack">
-        {% for message in messages %}
-            <div class="toast {{ message.tags }}">{{ message }}</div>
-        {% endfor %}
+    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false">
+        {% for message in messages %}<div class="toast {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
     </div>
 
-    <div class="modal" id="menuModal" aria-hidden="true">
+    <dialog class="modal" id="menuModal" aria-labelledby="menuTitle">
         <div class="modal-card menu-modal-card">
-            <button class="modal-close" data-close-modal>×</button>
-            <h2>Menyu</h2>
-            <div class="menu-links">
-                <a href="{% url 'advertisements:home' %}">Bosh sahifa</a>
-                <a href="{% url 'advertisements:search' %}">Qidiruv</a>
+            <button class="modal-close" type="button" data-close-modal aria-label="Menyuni yopish">{% include "components/icon.html" with name="close" %}</button>
+            <span class="eyebrow">O'ZINGIZGA QULAY</span><h2 id="menuTitle">Barchasi bir joyda.</h2>
+            <nav class="menu-links" aria-label="Menyu">
+                <a href="{% url 'advertisements:home' %}">{% include "components/icon.html" with name="home" %} Bosh sahifa {% include "components/icon.html" with name="chevron" %}</a>
+                <a href="{% url 'advertisements:search' %}">{% include "components/icon.html" with name="search" %} Qidiruv {% include "components/icon.html" with name="chevron" %}</a>
+                <a href="{% url 'advertisements:favorites' %}">{% include "components/icon.html" with name="bookmark" %} Saqlangan anketalar {% include "components/icon.html" with name="chevron" %}</a>
+                <a href="{% url 'payments:packages' %}">{% include "components/icon.html" with name="spark" %} Premium {% include "components/icon.html" with name="chevron" %}</a>
                 {% if user.is_authenticated %}
-                    <a href="{% url 'advertisements:favorites' %}">Favoritlar</a>
-                    <a href="{% url 'advertisements:create' %}">Anketa qo'shish</a>
-                    <a href="{% url 'accounts:profile' %}">Profil</a>
+                    <a href="{% url 'advertisements:my_ads' %}">{% include "components/icon.html" with name="image" %} Mening anketalarim {% include "components/icon.html" with name="chevron" %}</a>
+                    <a href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user" %} Profilim {% include "components/icon.html" with name="chevron" %}</a>
+                    <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="btn ghost full-width" type="submit">Hisobdan chiqish</button></form>
                 {% else %}
-                    <a href="{% url 'accounts:login' %}">Kirish</a>
-                    <a href="{% url 'accounts:register' %}">Registratsiya</a>
+                    <a class="btn primary" href="{% url 'accounts:login' %}">Hisobga kirish {% include "components/icon.html" with name="arrow" %}</a>
+                    <a class="menu-register" href="{% url 'accounts:register' %}">Yangi hisob yaratish</a>
                 {% endif %}
-            </div>
+            </nav>
         </div>
-    </div>
-
-    <script src="{% static 'js/app.js' %}"></script>
+    </dialog>
+    <script src="{% static 'js/app.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

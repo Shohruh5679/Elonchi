@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 
 {% block title %}{{ ad.title }} | UZQIZLAR{% endblock %}
 {% block meta_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
@@ -8,8 +8,9 @@
 {% block og_description %}{{ ad.short_description|striptags|truncatechars:155 }}{% endblock %}
 
 {% block content %}
+<nav class="breadcrumb-line" aria-label="Sahifa yo'li"><a href="{% url 'advertisements:home' %}">Bosh sahifa</a>{% include "components/icon.html" with name="chevron" %}<span>Anketa</span></nav>
 <section class="detail-layout">
-    <div class="gallery">
+    <div class="gallery" aria-label="Anketa rasmlari" tabindex="0">
         {% for image in ad.images.all %}
             <img src="{{ image.display_url }}" alt="{{ ad.title }}" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
         {% empty %}
@@ -37,14 +38,14 @@
         </div>
 
         <div class="price-row wide">
-            <span>{% if ad.hourly_price %}{{ ad.hourly_price }} xotka {% else %}xotka kelishiladi{% endif %}</span>
-            <span>{% if ad.daily_price %}{{ ad.daily_price }} 1 soat{% else %}1 soat kelishiladi{% endif %}</span>
-            <span>{% if ad.night_price %}{{ ad.night_price }} noch{% else %}noch narxi kelishiladi{% endif %}</span>
+            <span>{% if ad.hourly_price %}{{ ad.hourly_price|money }} so'm / xizmat {% else %}Xizmat narxi kelishiladi{% endif %}</span>
+            <span>{% if ad.daily_price %}{{ ad.daily_price|money }} so'm / soat{% else %}1 soat kelishiladi{% endif %}</span>
+            <span>{% if ad.night_price %}{{ ad.night_price|money }} so'm / tun{% else %}Tun narxi kelishiladi{% endif %}</span>
         </div>
 
         <div class="contact-box">
             <strong>Aloqa:</strong>
-            <span>{{ ad.phone }}</span>
+            <a href="tel:{{ ad.phone }}">{{ ad.phone }}</a>
             {% if ad.telegram_url %}
                 <a href="{{ ad.telegram_url }}" target="_blank" rel="noopener noreferrer">@{{ ad.telegram_username }}</a>
             {% elif ad.telegram %}
@@ -53,18 +54,18 @@
         </div>
 
         <div class="action-row">
-            <button class="icon-action js-like {% if liked %}active{% endif %}"
+            <button type="button" class="icon-action js-like {% if liked %}active{% endif %}" aria-label="Anketani yoqtirish" aria-pressed="{% if liked %}true{% else %}false{% endif %}"
                     data-url="{% url 'interactions:toggle_like' ad.pk %}"
                     data-count-target="#detail-like-count">
-                Like <span id="detail-like-count">{{ ad.likes_count }}</span>
+                {% include "components/icon.html" with name="heart" %}<span id="detail-like-count">{{ ad.likes_count }}</span>
             </button>
-            <button class="icon-action js-favorite {% if favorited %}active{% endif %}"
+            <button type="button" class="icon-action js-favorite {% if favorited %}active{% endif %}" aria-label="Anketani saqlash" aria-pressed="{% if favorited %}true{% else %}false{% endif %}"
                     data-url="{% url 'interactions:toggle_favorite' ad.pk %}"
                     data-count-target="#detail-favorite-count">
-                Fav <span id="detail-favorite-count">{{ ad.favorites_count }}</span>
+                {% include "components/icon.html" with name="bookmark" %}<span id="detail-favorite-count">{{ ad.favorites_count }}</span>
             </button>
-            <button class="icon-action js-share" data-url="{{ request.build_absolute_uri }}">Ulashish</button>
-            <button class="icon-action" data-open-modal="#reportModal">Shikoyat</button>
+            <button class="icon-action js-share" data-url="{{ request.build_absolute_uri }}">{% include "components/icon.html" with name="share" %} Ulashish</button>
+            <button class="icon-action" type="button" data-open-modal="#reportModal" aria-controls="reportModal" aria-expanded="false">Shikoyat</button>
         </div>
 
         {% if user == ad.owner or user.is_staff %}
@@ -92,15 +93,15 @@
     </div>
 </section>
 
-<div class="modal" id="reportModal" aria-hidden="true">
+<dialog class="modal" id="reportModal" aria-labelledby="reportTitle">
     <div class="modal-card">
-        <button class="modal-close" data-close-modal>x</button>
-        <h2>Shikoyat qilish</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Yopish">{% include "components/icon.html" with name="close" %}</button>
+        <h2 id="reportTitle">Shikoyat qilish</h2>
         <form method="post" action="{% url 'advertisements:report' ad.pk %}" class="stack-form">
             {% csrf_token %}
             {{ report_form.as_p }}
             <button class="btn primary" type="submit">Yuborish</button>
         </form>
     </div>
-</div>
+</dialog>
 {% endblock %}

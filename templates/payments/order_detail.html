@@ -24,7 +24,7 @@
         {% if telegram_link %}
             <a class="btn primary" href="{{ telegram_link }}" target="_blank" rel="noopener">Telegramga o'tish</a>
         {% else %}
-            <p class="muted">`.env` ichida PAYMENT_TELEGRAM_USERNAME yozilsa, Telegram tugmasi avtomatik chiqadi.</p>
+            <p class="muted">To'lov bo'yicha operator bilan bog'laning. Telegram aloqasi hozircha mavjud emas.</p>
         {% endif %}
     {% elif order.status == "review" %}
         <p class="muted">Order admin tekshiruvida. Tasdiqlangandan keyin premium avtomatik yoqiladi.</p>

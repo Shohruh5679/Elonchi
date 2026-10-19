@@ -1,5 +1,7 @@
 import asyncio
 import os
+import logging
+from urllib.parse import urlparse
 
 import aiohttp
 from aiogram import Bot, Dispatcher, Router
@@ -12,20 +14,26 @@ load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SITE_URL = os.getenv("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
-SECRET_KEY = os.getenv("SECRET_KEY", "")
+BOT_API_SECRET = os.getenv("BOT_API_SECRET", "")
+logger = logging.getLogger(__name__)
 
 router = Router()
 
 
 async def post_to_site(path, payload):
-    async with aiohttp.ClientSession() as session:
-        async with session.post(
-            f"{SITE_URL}{path}",
-            json=payload,
-            headers={"X-Site-Secret": SECRET_KEY},
-            timeout=20,
-        ) as response:
-            return response.status, await response.json()
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
+            async with session.post(
+                f"{SITE_URL}{path}",
+                json=payload,
+                headers={"X-Bot-Secret": BOT_API_SECRET},
+                allow_redirects=False,
+            ) as response:
+                data = await response.json()
+                return response.status, data if isinstance(data, dict) else {}
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+        logger.warning("Site API request failed for %s", path)
+        return 503, {"ok": False, "error": "site_unavailable"}
 
 
 @router.message(CommandStart())
@@ -52,7 +60,9 @@ async def start(message: Message):
     }
     status, data = await post_to_site("/telegram/api/verify/", payload)
 
-    if status == 200 and data.get("ok"):
+    if status == 503:
+        await message.answer("Sayt bilan aloqa vaqtincha yo'q. Keyinroq qayta urinib ko'ring.")
+    elif status == 200 and data.get("ok"):
         await message.answer("Telegram profilingiz muvaffaqiyatli tasdiqlandi.")
     else:
         await message.answer("Token noto'g'ri, eskirgan yoki avval ishlatilgan.")
@@ -74,7 +84,9 @@ async def confirm_payment(message: Message, order_code):
         "telegram_username": message.from_user.username or "",
     }
     status, data = await post_to_site("/premium/api/telegram-payment/", payload)
-    if status == 200 and data.get("ok"):
+    if status == 503:
+        await message.answer("Sayt bilan aloqa vaqtincha yo'q. Keyinroq qayta urinib ko'ring.")
+    elif status == 200 and data.get("ok"):
         await message.answer(
             "To'lov xabari qabul qilindi. Admin tekshirganidan keyin premium aktiv bo'ladi."
         )
@@ -91,10 +103,20 @@ async def confirm_ad_submission(message: Message, ad_id):
 async def main():
     if not BOT_TOKEN:
         raise RuntimeError("BOT_TOKEN .env faylida sozlanmagan.")
+    if len(BOT_API_SECRET) < 32:
+        raise RuntimeError("BOT_API_SECRET kamida 32 belgili bo'lishi kerak.")
+    parsed = urlparse(SITE_URL)
+    if parsed.scheme != "https" and not (
+        parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
+    ):
+        raise RuntimeError("SITE_URL productionda HTTPS bo'lishi kerak.")
     bot = Bot(BOT_TOKEN)
     dp = Dispatcher()
     dp.include_router(router)
-    await dp.start_polling(bot)
+    try:
+        await dp.start_polling(bot)
+    finally:
+        await bot.session.close()
 
 
 if __name__ == "__main__":
